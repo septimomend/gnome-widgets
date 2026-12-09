@@ -1,0 +1,4 @@
+node_modules/
+*.log
+*.tmp
+*.shell-extension.zip

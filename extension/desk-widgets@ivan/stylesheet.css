@@ -1,0 +1,26 @@
+/* Desktop widgets — blueprint look, same palette as the iPhone Світло widget. Colours set inline per theme/state. */
+.dw-widget {
+  width: 380px;
+  padding: 14px 16px 12px 16px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 18px;
+  font-family: "Ubuntu Mono", monospace;
+  background-image: url("grid.svg");
+  background-size: 380px 640px;
+  background-position: 0 0;
+  spacing: 0;
+}
+.dw-widget StLabel { font-family: "Ubuntu Mono", monospace; }
+.dw-row { spacing: 8px; }
+.dw-hair { height: 1px; margin: 6px 0; }
+.dw-tag { border-width: 1px; border-style: solid; padding: 1px 6px; }
+.dw-bar { spacing: 2px; height: 10px; margin: 4px 0 3px 0; }
+.dw-strip { spacing: 1px; height: 14px; }
+.dw-mark { spacing: 1px; height: 3px; }
+.dw-cols { spacing: 16px; margin-top: 6px; }
+.dw-col { spacing: 1px; }
+.dw-ff-row { padding: 5px 6px; border-radius: 6px; }
+.dw-ff-row:hover { background-color: rgba(255, 255, 255, 0.07); }
+.dw-ff-row:active { background-color: rgba(255, 255, 255, 0.14); }
+.dw-ff-swatch { width: 14px; height: 14px; border-radius: 4px; border-width: 2px; border-style: solid; }
