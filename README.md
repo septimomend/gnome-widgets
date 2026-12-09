@@ -1,156 +1,162 @@
-# Віджети робочого столу для GNOME — світло LOE, годинник, календар, Firefox
+# GNOME desktop widgets — power outages (LOE), clock, calendar, Firefox, system, terminal
 
-Те саме, що iPhone-віджет [`../loe-widget`](../loe-widget/README.md), тільки для Ubuntu 24.04
-(GNOME 46, Wayland): графік погодинних відключень Львівобленерго
-([poweron.loe.lviv.ua](https://poweron.loe.lviv.ua/)) для обраної групи, у тому ж стилі «креслення».
+Desktop widgets for Ubuntu 24.04 (GNOME 46, Wayland). The main one shows the hourly
+power-outage schedule of Lvivoblenergo ([poweron.loe.lviv.ua](https://poweron.loe.lviv.ua/))
+for the selected group, in a "blueprint" style. It is the desktop counterpart of a Scriptable
+widget for iPhone.
 
-Плюс те, чого на телефоні немає: **факт живлення**. Ноутбук заряджається напряму від
-розетки, тож зникла зарядка = зникло світло.
+On top of the schedule it tracks **actual power**: the laptop charges straight from the
+wall socket, so losing the charger means the power is out.
 
-- віджет на робочому столі (справа зверху, під усіма вікнами): годинник, відлік до
-  відключення / до появи світла, смуга прогресу, тривалість `├── 3 год ──┤`;
-- **ФАКТ**: `СВІТЛО Є · 92%` або `СВІТЛА НЕМАЄ 01:12:40` — скільки насправді немає світла;
-- попередження, коли факт і графік розходяться
-  (`ЗА ГРАФІКОМ НЕМАЄ, АЛЕ ЖИВЛЕННЯ Є`, `ЖИВЛЕННЯ НЕМАЄ ПОЗА ГРАФІКОМ`);
-- смуги на сьогодні й завтра (48 півгодинних клітинок, біла риска — зараз);
-- журнал останніх фактичних відключень;
-- кнопка ⚡ у верхній панелі — лише іконка-блискавка:
-  зелена — світло є; блакитна — є, але сьогодні ще буде відключення за графіком;
-  перекреслена бурштинова/червона — світла немає (за графіком / поза графіком);
-  контурна сіра — дані застарілі, червона — сервіс не працює. Іконка йде за фактом
-  (зарядкою), а графік підставляється, лише коли факт невідомий;
-- окремий віджет **годинник** (той самий стиль і колір фону): `14:49` з секундами,
-  день тижня, дата, номер тижня ISO. Від даних про світло не залежить;
-  нижче — **світовий час**: `НЬЮ-ЙОРК  07:52  −7 год` (позначка `+1 д`/`−1 д`, якщо там
-  інший день), із заходу на схід. За замовчуванням Нью-Йорк і Лондон;
-- віджет **календар**: поточний місяць, тиждень з понеділка, номери тижнів ISO, сьогодні
-  підсвічено, вихідні бурштином; за замовчуванням зліва зверху;
-- віджет **Firefox**: профілі Firefox у їхніх кольорах, `● відкрито` біля запущених;
-  **клік відкриває профіль** (`firefox --profile <тека>`, у вже відкритому — нове вікно).
-  Профілі читає сервіс із `Profile Groups/*.sqlite` (або `profiles.ini`) кожні 3 с у
-  `~/.local/state/desk-widgets/firefox.json`. Кліки по віджетах працюють лише з вимкненим
-  шаром іконок робочого столу (`gnome-extensions disable ding@rastersoft.com`); той самий
-  список є в меню **Віджети** → **Firefox**;
-- віджет **Система** (квадрат 260 × 260, поруч із Firefox): чотири кільця — **батарея**
-  (`від мережі` / `заряджається` / час до розряду), **процесор** (навантаження, під ним
-  температура), **RAM**, **диск** (коренева ФС). Бурштин/червоний — коли щось на межі
-  (батарея ≤40/20 %, процесор ≥75/90 % або ≥80/90 °C, RAM і диск ≥85/95 %). Читає
-  `/proc` і `/sys` напряму раз на 2 с, без сервісу;
-- віджет **Термінал** (квадрат 120 × 120, `>_`): клік відкриває нове вікно GNOME Terminal
-  (або іншого встановленого: Ptyxis, Console, Ghostty, kitty, Alacritty, WezTerm, Tilix);
-  те саме — у меню **Віджети → Термінал → Відкрити термінал**;
-- сповіщення GNOME: за 15 хв, початок, світло має з’явитися (за графіком) і
-  «Світло зникло / повернулось» (факт).
+- **Power** widget (top right, below all windows): clock, countdown to the next outage /
+  until power returns, progress bar, duration `├── 3 h ──┤`;
+- **FACT** line: `POWER ON · 92%` or `NO POWER 01:12:40` — how long the power has really been out;
+- warnings when fact and schedule disagree
+  (`SCHEDULED OFF, BUT POWER IS ON`, `NO POWER OUTSIDE THE SCHEDULE`);
+- bars for today and tomorrow (48 half-hour cells, a white tick marks now);
+- log of recent actual outages;
+- **⚡ button** in the top bar — an icon only:
+  green — power on; blue — on, but a scheduled outage is still due today;
+  crossed amber/red — no power (scheduled / unscheduled);
+  grey outline — stale data, red — service down. The icon follows the fact (charger);
+  the schedule is used only when the fact is unknown;
+- **Clock** widget (same style and background): `14:49` with seconds, weekday, date,
+  ISO week number. Independent of the power data. Below it, **world time**:
+  `NEW YORK  07:52  −7 h` (with `+1 d` / `−1 d` when the day differs there), west to east.
+  New York and London by default;
+- **Calendar** widget: current month, weeks start on Monday, ISO week numbers, today
+  highlighted, weekends in amber; top left by default;
+- **Firefox** widget: Firefox profiles in their own colours, `● open` next to running ones;
+  **a click opens the profile** (`firefox --profile <dir>`; a new window if it is already
+  running). The service reads profiles from `Profile Groups/*.sqlite` (or `profiles.ini`)
+  every 3 s into `~/.local/state/desk-widgets/firefox.json`. Clicks on widgets work only with
+  the desktop icons layer disabled (`gnome-extensions disable ding@rastersoft.com`); the same
+  list is in the **Widgets** → **Firefox** menu;
+- **System** widget (260 × 260 square, sits next to Firefox): four rings — **battery**
+  (`on AC` / `charging` / time left), **CPU** (load, temperature below), **RAM**, **disk**
+  (root filesystem). Amber/red when something is near the limit (battery ≤40/20 %,
+  CPU ≥75/90 % or ≥80/90 °C, RAM and disk ≥85/95 %). Reads `/proc` and `/sys` directly every
+  2 s, no service needed;
+- **Terminal** widget (120 × 120 square, `>_`): a click opens a new GNOME Terminal window
+  (or another installed one: Ptyxis, Console, Ghostty, kitty, Alacritty, WezTerm, Tilix);
+  also in **Widgets → Terminal → Open terminal**;
+- GNOME notifications: 15 min before, outage start, power should be back (schedule) and
+  "Power lost / Power is back" (fact).
 
-## Встановлення
+## Install
 
 ```sh
 cd desk-widgets
-./install.sh          # копіює розширення, ставить і запускає сервіс desk-widgets
+./install.sh          # copies the extension, installs and starts the desk-widgets service
 ```
 
-Потім **вийдіть із сесії та увійдіть знову** — на Wayland нове розширення інакше не
-підхопиться. Далі клацніть ⚡ у верхній панелі → **Група** → своя група.
+Then **log out and back in** — on Wayland a new extension is not picked up otherwise.
+Next click ⚡ in the top bar → **Group** → your group.
 
-До 2026-12-09 проєкт звався `svitlo-loe` (`loe-gnome`): `install.sh` сам прибирає стару
-версію й копіює налаштування та журнал; старі теки `~/.config/svitlo-loe`,
-`~/.local/state/svitlo-loe` лишаються як резервна копія.
+Until 2026-12-09 the project was called `svitlo-loe` (`loe-gnome`): `install.sh` removes the old
+version and copies its settings and outage log; the old `~/.config/svitlo-loe` and
+`~/.local/state/svitlo-loe` directories are kept as a backup.
 
-Потрібно: Node.js 22.5+ (`node:sqlite`), `notify-send` (`sudo apt install libnotify-bin`).
-Видалення: `./install.sh --uninstall`. Для розробки: `./install.sh --dev` (symlink).
+Requirements: Node.js 22.5+ (`node:sqlite`), `notify-send` (`sudo apt install libnotify-bin`).
+Uninstall: `./install.sh --uninstall`. For development: `./install.sh --dev` (symlink).
 
-> Верхня панель у вас ховається (Hide Top Bar) — кнопки видно, коли панель
-> з’являється. Основне — віджет на робочому столі.
+> If the top bar is auto-hidden (Hide Top Bar), the buttons show when the bar appears.
+> The desktop widgets are the main interface.
 
-## Як це влаштовано
+## How it works
 
-Дві частини:
+Two parts:
 
-1. **Сервіс** `desk-widgets.service` — звичайний Node.js-скрипт (`service/desk-widgetsd.js`),
-   який systemd запускає від вашого користувача (`systemctl --user`) при вході й перезапускає,
-   якщо впав. Він робить усю «роботу»: тягне графік ЛОЕ, кожні 2 с читає зарядку
-   (`/sys/class/power_supply/AC/online`), веде журнал, шле сповіщення, кожні 3 с читає
-   профілі Firefox — і складає результат у JSON-файли в `~/.local/state/desk-widgets/`.
-2. **Розширення GNOME Shell** `desk-widgets@ivan` — JavaScript, який виконується всередині
-   самої оболонки GNOME. Мережі не чіпає: читає ці JSON-файли (стежить за змінами) і
-   малює віджети на робочому столі та дві кнопки в панелі. Годинник і календар рахує
-   само, без сервісу.
+1. **Service** `desk-widgets.service` — a plain Node.js script (`service/desk-widgetsd.js`)
+   that systemd runs as your user (`systemctl --user`) at login and restarts if it crashes.
+   It does the actual work: fetches the LOE schedule, reads the charger every 2 s
+   (`/sys/class/power_supply/AC/online`), keeps the outage log, sends notifications, reads
+   Firefox profiles every 3 s — and writes the results as JSON files to
+   `~/.local/state/desk-widgets/`.
+2. **GNOME Shell extension** `desk-widgets@ivan` — JavaScript running inside GNOME Shell
+   itself. It never touches the network: it reads those JSON files (watching for changes) and
+   draws the desktop widgets and the two top-bar buttons. Clock, calendar and system metrics
+   are computed by the extension, without the service.
 
-Налаштування (група, тема, позиції, пояси…) — `~/.config/desk-widgets/settings.json`;
-пише розширення з меню, сервіс підхоплює зміни.
+Settings (group, theme, positions, time zones, language…) live in
+`~/.config/desk-widgets/settings.json`; the extension writes them from its menus and the
+service picks up changes.
 
-## Кнопки у верхній панелі
+## Top-bar buttons
 
-**⚡ (світло)** — статус, графік, **Група** (1.1 … 6.2), **Сповіщення** (кожне окремо),
-**Це я відключив зарядку** (з’являється, коли зарядка зникла поза графіком: таке відключення
-не потрапить у журнал і не дасть сповіщення «повернулось»), **Відкрити poweron.loe.lviv.ua ↗**.
+**⚡ (power)** — status, schedule, **Group** (1.1 … 6.2), **Notifications** (each one separately),
+**I unplugged the charger myself** (shown when the charger disappears outside the schedule:
+such an outage is not logged and gives no "power is back" notification),
+**Open poweron.loe.lviv.ua ↗**.
 
-**Віджети** (іконка-сітка):
+**Widgets** (grid icon):
 
-- **Світло / Годинник / Календар / Firefox / Система / Термінал** — у кожного: **Показувати**, позиція в один із
-  чотирьох кутів і **Розмір** 80–200 % (шрифти й відступи перераховуються, текст лишається
-  різким; у `settings.json` можна вписати будь-яке значення 0.5–2, напр. `"calendar": {"scale": 1.3}`);
-  у Firefox ще й відкриття профілів.
-- **Годинник: часові пояси** — клік ставить/знімає галочку; будь-який інший пояс IANA можна
-  дописати руками в `settings.json` → `"clock": {"zones": ["Asia/Seoul", …]}` — він теж
-  з’явиться тут, щоб його можна було прибрати.
-- **Мова / Language**: українська або англійська — для всіх віджетів, меню й сповіщень.
-  Джерело текстів — українське; англійська — таблиця фраз у `extension/…/i18n.js`
-  (спільна для розширення й сервісу).
-- **Колір фону** (Navy, Graphite, Deep teal, Charcoal, Ink — як на iPhone; для всіх віджетів).
-- **Стиль**: **Креслення** (суцільний фон із сіткою), **Рідке скло** — як в iOS: розмитий
-  робочий стіл під карткою (`Shell.BlurEffect`), напівпрозорий відтінок теми зі світлішим
-  верхом, біла кромка й відблиск по верхньому краю. На майже однотонних шпалерах розмиття
-  мало помітне — видно прозорість і кромку.
-  Або **Без рамки** — ні фону, ні рамки: текст і кільця прямо на шпалерах (рамка «Світла»
-  з’являється лише під час відключення, кольорова).
-- **Монітори**: основний, конкретний або **усі** (окрема копія на кожному) — для всіх віджетів.
-- **Режим переміщення**: усі віджети (навіть сховані) піднімаються над вікнами — тягніть мишею
-  куди завгодно, зокрема на інший монітор. **Подвійний клік** по віджету або той самий
-  перемикач — готово. Позиція зберігається окремо для кожного монітора.
+- **Power / Clock / Calendar / Firefox / System / Terminal** — each has **Show**, a position
+  in one of the four corners and **Size** 80–200 % (fonts and padding are re-laid out, text
+  stays sharp; `settings.json` accepts any value 0.5–2, e.g. `"calendar": {"scale": 1.3}`);
+  Firefox also lists profiles to open.
+- **Clock: time zones** — a click toggles a zone; any other IANA zone can be added by hand in
+  `settings.json` → `"clock": {"zones": ["Asia/Seoul", …]}` — it then shows up here too, so it
+  can be removed.
+- **Language**: Ukrainian or English — for all widgets, menus and notifications.
+  Ukrainian is the source text; English comes from a phrase table in
+  `extension/desk-widgets@ivan/i18n.js` (shared by the extension and the service).
+- **Background colour** (Navy, Graphite, Deep teal, Charcoal, Ink; for all widgets).
+- **Style**: **Blueprint** (solid background with a grid), **Liquid glass** — iOS-like: the
+  desktop is blurred under the card (`Shell.BlurEffect`), a translucent theme tint with a
+  lighter top, a white rim and a highlight along the top edge. On nearly plain wallpapers the
+  blur is barely visible — the translucency and rim are.
+  Or **Frameless** — no background, no border: text and rings sit right on the wallpaper
+  (the Power widget border appears only during an outage, coloured).
+- **Monitors**: primary, a specific one or **all** (a copy on each) — for all widgets.
+- **Move mode**: all widgets (even hidden ones) are raised above windows — drag them anywhere,
+  including to another monitor. **Double-click** a widget or flip the same switch to finish.
+  Positions are stored per monitor.
 
-## Як рахується факт
+## How the fact is determined
 
-- Зарядка зникла **під час відключення за графіком** (або за ≤10 хв до початку) —
-  впевнене відключення: сповіщення «Світло зникло», запис у журнал.
-- Зарядка зникла **поза графіком** — показується червоним «поза графіком», без тривожного
-  сповіщення (можливо, ви просто витягли зарядку). Пишеться в журнал, якщо не натиснути
-  «Це я відключив».
-- За графіком світла немає вже >5 хв, а зарядка є — попередження «ЗА ГРАФІКОМ НЕМАЄ, АЛЕ
-  ЖИВЛЕННЯ Є» (графік змінили або вашу адресу не вимкнули).
+- Charger lost **during a scheduled outage** (or ≤10 min before it starts) — a confirmed
+  outage: "Power lost" notification and a log entry.
+- Charger lost **outside the schedule** — shown in red as "unscheduled", without an alarming
+  notification (you may have just pulled the plug). It is logged unless you press
+  "I unplugged the charger myself".
+- The schedule says no power for >5 min, but the charger is on — warning
+  "SCHEDULED OFF, BUT POWER IS ON" (the schedule changed or your address was not cut off).
 
-## Що варто знати
+## Good to know
 
-- Графік оновлюється раз на 5 хв і на кожній межі відключення.
-- Без інтернету показуються збережені дані з червоною позначкою `ДАНІ ВІД HH:MM`.
-- Якщо сервіс не працює (стан старший за 2 хв) — віджет червоний «СЕРВІС НЕ ПРАЦЮЄ»,
-  ніколи «світло є». Перевірка: `systemctl --user status desk-widgets`,
-  журнал: `journalctl --user -u desk-widgets`.
-- Поки ввімкнено шар іконок робочого столу (DING), клацання по віджетах не працюють —
-  усе керування є і в меню кнопок у панелі.
+- The schedule is refreshed every 5 min and at every outage boundary.
+- Offline, the cached data is shown with a red `DATA FROM HH:MM` mark.
+- If the service is down (state older than 2 min) the widget turns red with "SERVICE DOWN",
+  never "power on". Check: `systemctl --user status desk-widgets`,
+  log: `journalctl --user -u desk-widgets`.
+- While the desktop icons layer (DING) is enabled, clicks on widgets do not work —
+  everything is also available from the top-bar menus.
 
-## Файли
+## Files
 
-| Що | Де |
+| What | Where |
 |---|---|
-| стан для віджета | `~/.local/state/desk-widgets/state.json` |
-| кеш відповіді ЛОЕ | `~/.local/state/desk-widgets/cache.json` |
-| журнал відключень (факт) | `~/.local/state/desk-widgets/outages.jsonl` |
-| налаштування | `~/.config/desk-widgets/settings.json` |
+| state for the widgets | `~/.local/state/desk-widgets/state.json` |
+| cached LOE response | `~/.local/state/desk-widgets/cache.json` |
+| outage log (fact) | `~/.local/state/desk-widgets/outages.jsonl` |
+| Firefox profiles | `~/.local/state/desk-widgets/firefox.json` |
+| settings | `~/.config/desk-widgets/settings.json` |
 
-## Розробка
+## Development
 
-- `service/lib/schedule.js` — копія чистої логіки з `../loe-widget/svitlo-loe.js`
-  (тримати в синхроні); `fact.js` — факт живлення; `state.js` — стан для віджета;
-  `firefox.js` — профілі Firefox; `desk-widgetsd.js` — сервіс.
-- `extension/desk-widgets@ivan/` — `view.js`, `clock.js`, `calendar.js`, `layout.js` — чиста
-  логіка (без `gi://`, тести в Node); `extension.js` — GNOME Shell.
+- `service/lib/schedule.js` — pure schedule logic, shared with the iPhone widget (keep in
+  sync); `fact.js` — actual power; `state.js` — state for the widgets; `firefox.js` —
+  Firefox profiles; `desk-widgetsd.js` — the service.
+- `extension/desk-widgets@ivan/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
+  `sysinfo.js`, `launcher.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
+  `extension.js` — GNOME Shell.
 
 ```sh
 TZ=Europe/Kyiv node --test test/*.test.js test/*.test.mjs
 ```
 
-Перевірка у вкладеній оболонці зі знімком екрана (не чіпає справжню сесію):
+Check in a nested shell with a screenshot (does not touch the real session):
 
 ```sh
 DESK_SCREENSHOT=/tmp/shot.png dbus-run-session -- gnome-shell --nested --wayland
