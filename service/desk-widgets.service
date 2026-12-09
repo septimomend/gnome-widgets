@@ -1,0 +1,12 @@
+[Unit]
+Description=Віджети робочого столу — графік LOE, факт живлення, профілі Firefox
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=@NODE@ @REPO@/service/desk-widgetsd.js
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
