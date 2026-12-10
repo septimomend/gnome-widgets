@@ -963,6 +963,10 @@ class WidgetsIndicator extends PanelMenu.Button {
         sd.connect('toggled', (_i, on) => ext.setShowDesktop(on));
         menu.addMenuItem(sd);
 
+        const clear = new PopupMenu.PopupSwitchMenuItem('Прозора верхня панель', s.panelClear === true);
+        clear.connect('toggled', (_i, on) => ext.setPanelClear(on));
+        menu.addMenuItem(clear);
+
         const solid = new PopupMenu.PopupSwitchMenuItem('Непрозора панель над розгорнутим вікном', s.panelSolid !== false);
         solid.connect('toggled', (_i, on) => ext.setPanelSolid(on));
         menu.addMenuItem(solid);
@@ -1148,9 +1152,11 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     _readClockSettings() {
-        const wantSolid = readSettings().panelSolid !== false;
-        if (wantSolid && !this._panelSync) this._panelSync = new PanelSync();
-        else if (!wantSolid && this._panelSync) { this._panelSync.destroy(); this._panelSync = null; }
+        const ps = readSettings();
+        const opts = { solid: ps.panelSolid !== false, clear: ps.panelClear === true };
+        if ((opts.solid || opts.clear) && !this._panelSync) this._panelSync = new PanelSync(opts);
+        else if (this._panelSync && !opts.solid && !opts.clear) { this._panelSync.destroy(); this._panelSync = null; }
+        else if (this._panelSync) this._panelSync.setOpts(opts);
         const s = readSettings();
         this._theme = s.theme || 'navy';
         this._style = Object.prototype.hasOwnProperty.call(STYLES, s.style) ? s.style : 'blueprint';
@@ -1184,6 +1190,11 @@ export default class DeskWidgetsExtension extends Extension {
     setShowDesktop(on) {
         updateSettings(s => { s.showDesktop = on; });
         this._syncShowDesktop();
+    }
+
+    setPanelClear(on) {
+        updateSettings(s => { s.panelClear = on; });
+        this._readClockSettings();
     }
 
     setPanelSolid(on) {

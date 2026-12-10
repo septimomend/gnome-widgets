@@ -120,11 +120,12 @@ such an outage is not logged and gives no "power is back" notification),
 - **«Show desktop» button** (on by default): an icon at the far right of the top bar — one click
   minimizes every window of the current workspace, the next click brings the same windows back
   (like Super+D). Multi Monitors Bar mirrors it to the other monitors' bars.
-- **Opaque top bar over a maximized window** (on by default): the top bar keeps its own
-  background — e.g. transparent — over the wallpaper and turns dark grey while a maximized (or
-  vertically tiled) window is on that monitor. Also applies to the extra panels of the
-  Multi Monitors Bar extension. Transparent bars themselves are set in Multi Monitors Bar
-  (`panel-color` and `monitor-panel-layout` → `{"main": {"color": "rgba(0,0,0,0)"}}`).
+- **Transparent top bar** (off by default): every top bar — GNOME's and the ones Multi Monitors
+  Bar adds on other monitors — gets a transparent background. Checked every few seconds, so it
+  stays transparent when another extension restyles a bar.
+- **Opaque top bar over a maximized window** (on by default): the top bar turns dark grey while
+  a maximized (or vertically tiled) window is on that monitor, and goes back to transparent
+  (or its own style) otherwise.
 - **Move mode**: all widgets (even hidden ones) are raised above windows — drag them anywhere,
   including to another monitor. **Double-click** a widget or flip the same switch to finish.
   Positions are stored per monitor.

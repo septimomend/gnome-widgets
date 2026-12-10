@@ -1,4 +1,5 @@
-// Opaque top bar while a maximized window sits under it, transparent (user's style) otherwise.
+// Top-bar background: opaque grey while a maximized window sits under the bar (opts.solid), and
+// transparent (opts.clear) or the bar's own style otherwise.
 // Covers GNOME's own panel and the extra panels of the Multi Monitors Bar extension.
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -32,7 +33,8 @@ function maximizedMonitors() {
 }
 
 export class PanelSync {
-    constructor() {
+    constructor(opts) {
+        this._opts = opts; // { solid: bool, clear: bool }
         this._ids = [];
         this._idle = 0;
         this._touched = new Map(); // panel actor -> { base, ours }
@@ -41,6 +43,14 @@ export class PanelSync {
         for (const s of ['size-changed', 'minimize', 'unminimize', 'map', 'destroy', 'switch-workspace'])
             this._ids.push([global.window_manager, global.window_manager.connect(s, q)]);
         this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', q)]);
+        // Other extensions may restyle a bar without any event we see (Multi Monitors Bar left the main
+        // bar unstyled after a login), so check again every few seconds; a no-op when nothing changed.
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 5, () => { this.sync(); return GLib.SOURCE_CONTINUE; });
+        this.queue();
+    }
+
+    setOpts(opts) {
+        this._opts = opts;
         this.queue();
     }
 
@@ -52,13 +62,13 @@ export class PanelSync {
     sync() {
         const maxed = maximizedMonitors();
         const panels = [[Main.panel, Main.layoutManager.primaryIndex], ...extraPanels().map(p => [p, p.monitorIndex])];
-        for (const [p, mon] of panels) this._apply(p, maxed.has(mon));
+        for (const [p, mon] of panels) this._apply(p, this._opts.solid && maxed.has(mon) ? 'solid' : this._opts.clear ? 'clear' : 'base');
         // one line per change, so a bar that looks wrong can be explained from the journal
         const sig = panels.map(([p, mon]) => `mon ${mon}: ${maxed.get(mon) || '—'} style=${p.get_style()}`).join(' | ');
         if (sig !== this._lastLog) { this._lastLog = sig; console.log(`desk-widgets panels: ${sig}`); }
     }
 
-    _apply(p, solid) {
+    _apply(p, mode) {
         let t = this._touched.get(p);
         const cur = p.get_style();
         // someone else (Multi Monitors Bar on a settings change) restyled it: that is the new base
@@ -67,12 +77,13 @@ export class PanelSync {
             t = { base: cur, ours: cur };
             this._touched.set(p, t);
         }
-        const want = panelStyle(t.base, solid);
+        const want = panelStyle(t.base, mode);
         if (want !== cur) { p.set_style(want); t.ours = want; }
     }
 
     destroy() {
         if (this._idle) { GLib.source_remove(this._idle); this._idle = 0; }
+        if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         this._ids.forEach(([o, id]) => o.disconnect(id));
         this._ids = [];
         for (const [p, t] of this._touched) if (p.get_style() === t.ours) p.set_style(t.base);

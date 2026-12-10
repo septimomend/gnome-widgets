@@ -61,15 +61,18 @@ export function scaleOf(v) {
   return Number.isFinite(v) ? Math.min(2, Math.max(0.5, v)) : 1;
 }
 
-// Top-bar style while a maximized window is under it: the user's (often transparent) background
-// is replaced with an opaque one; every other part of the panel's inline style is kept.
+// Top-bar style. mode: true / 'solid' — opaque grey (a maximized window is under the bar);
+// 'clear' — transparent; anything else — the bar's own (base) style. Other parts of the inline
+// style are kept; of several backgrounds in the base only the last counts, as in CSS.
 export const PANEL_SOLID = '#303030'; // dark grey, like a GNOME dark title bar
-export function panelStyle(base, solid) {
+export const PANEL_CLEAR = 'rgba(0,0,0,0)';
+export function panelStyle(base, mode) {
   const BG = /background-color\s*:[^;]*;?/g;
   const bgs = String(base || '').match(BG) || [];
-  if (!solid && bgs.length < 2) return base;
+  const color = mode === true || mode === 'solid' ? PANEL_SOLID : mode === 'clear' ? PANEL_CLEAR : null;
+  if (!color && bgs.length < 2) return base;
   const rest = String(base || '').replace(BG, '').replace(/\s+/g, ' ').trim();
-  const bg = solid ? `background-color: ${PANEL_SOLID} !important;` : bgs[bgs.length - 1].trim();
+  const bg = color ? `background-color: ${color} !important;` : bgs[bgs.length - 1].trim();
   return `${rest ? rest + ' ' : ''}${bg}`;
 }
 
