@@ -21,12 +21,12 @@ function extraPanels() {
 // Monitors that have a maximized (fully or vertically, e.g. tiled half) window on the active workspace.
 function maximizedMonitors() {
     const ws = global.workspace_manager.get_active_workspace();
-    const mons = new Set();
+    const mons = new Map(); // monitor -> title of a window that makes its bar opaque (for the log)
     for (const a of global.get_window_actors()) {
         const w = a.meta_window;
         if (!w || w.minimized || !w.showing_on_its_workspace() || !w.located_on_workspace(ws)) continue;
         if (w.get_window_type() !== Meta.WindowType.NORMAL) continue;
-        if (w.get_maximized() & Meta.MaximizeFlags.VERTICAL) mons.add(w.get_monitor());
+        if (w.get_maximized() & Meta.MaximizeFlags.VERTICAL) mons.set(w.get_monitor(), `${w.get_wm_class()} «${w.get_title()}»`);
     }
     return mons;
 }
@@ -53,6 +53,9 @@ export class PanelSync {
         const maxed = maximizedMonitors();
         const panels = [[Main.panel, Main.layoutManager.primaryIndex], ...extraPanels().map(p => [p, p.monitorIndex])];
         for (const [p, mon] of panels) this._apply(p, maxed.has(mon));
+        // one line per change, so a bar that looks wrong can be explained from the journal
+        const sig = panels.map(([p, mon]) => `mon ${mon}: ${maxed.get(mon) || '—'} style=${p.get_style()}`).join(' | ');
+        if (sig !== this._lastLog) { this._lastLog = sig; console.log(`desk-widgets panels: ${sig}`); }
     }
 
     _apply(p, solid) {
