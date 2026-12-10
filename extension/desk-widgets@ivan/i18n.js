@@ -90,6 +90,12 @@ const EN = {
   'ТЕРМІНАЛ': 'TERMINAL',
   'Термінал': 'Terminal',
   'Не знайдено жодного термінала': 'No terminal found',
+  // devices
+  'ПРИСТРОЇ': 'DEVICES',
+  'Пристрої': 'Devices',
+  'пристроїв не знайдено': 'no devices found',
+  'відключено': 'disconnected',
+  'тому': 'ago',
   // menus
   'Світло має з’явитися': 'Power should be back',
   'Світло': 'Power',

@@ -18,6 +18,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { view, parseState, palette, cardCss, THEMES, STYLES, GROUPS, SITE_URL } from './view.js';
 import { monthGrid } from './calendar.js';
 import { pickTerminal } from './launcher.js';
+import { deviceRows } from './peripherals.js';
 import { tr, setLang, getLang, LANGS } from './i18n.js';
 import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from './sysinfo.js';
 import { clockView, worldRows, ZONES, DEFAULT_ZONES } from './clock.js';
@@ -30,6 +31,7 @@ const FF_WIDTH = 260;
 const SYS_WIDTH = CLOCK_WIDTH; // same width as the clock, so they line up in a column
 const RING = 94;
 const TERM_WIDTH = 120; // square launcher tile
+const DEV_WIDTH = 260;
 const CAL_WEEK_COL = 28;
 const CAL_CELL = Math.floor((CAL_WIDTH - 32 - CAL_WEEK_COL) / 7); // 32 = widget side padding
 const BAR_SEGS = 20;
@@ -38,6 +40,7 @@ const CELLS = 48;
 const STATE_DIR = GLib.build_filenamev([GLib.get_user_state_dir(), 'desk-widgets']);
 const STATE_FILE = GLib.build_filenamev([STATE_DIR, 'state.json']);
 const FIREFOX_FILE = GLib.build_filenamev([STATE_DIR, 'firefox.json']); // written by the service
+const DEVICES_FILE = GLib.build_filenamev([STATE_DIR, 'devices.json']); // written by the service
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'desk-widgets']);
 const SETTINGS_FILE = GLib.build_filenamev([CONFIG_DIR, 'settings.json']);
 
@@ -670,6 +673,69 @@ class SystemWidget extends Movable {
     }
 }
 
+// ── «Пристрої»: battery of the wireless keyboard, mouse, headset… ──
+function readDevices() {
+    try {
+        const f = JSON.parse(readText(DEVICES_FILE) || 'null');
+        return f && f.v === 1 && Array.isArray(f.devices) ? f.devices : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+class DevicesWidget extends Movable {
+    constructor() {
+        super(DEV_WIDTH);
+        const head = hbox();
+        this.title = label('ПРИСТРОЇ', 11, '#fff', true);
+        head.add_child(this.title);
+        this.actor.add_child(head);
+        this.hair = new St.Widget({ style_class: 'dw-hair', x_expand: true });
+        this.actor.add_child(this.hair);
+        this.list = vbox('dw-col');
+        this.actor.add_child(this.list);
+    }
+
+    update(theme, devices, now) {
+        const rows = deviceRows(devices, now.getTime());
+        // minutes are enough for «відключено · N хв тому»
+        const key = JSON.stringify([theme, this.cardStyle, this.k, Math.floor(now.getTime() / 60000), rows]);
+        if (key === this._key) return;
+        this._key = key;
+        const P = palette(theme);
+        const k = this.k;
+        this.paintCard(P, P.border);
+        this.hair.style = `background-color: ${P.line};`;
+        setLabel(this.title, null, 11, P.cyan, true);
+        this.list.destroy_all_children();
+        if (!rows.length) {
+            this.list.add_child(label(devices ? 'пристроїв не знайдено' : 'немає даних від сервісу', 11, P.dim));
+            return;
+        }
+        const barW = Math.round((DEV_WIDTH - 32) * k);
+        rows.forEach((r, i) => {
+            const c = P[r.color] || P.text;
+            const box = new St.BoxLayout({ vertical: true, x_expand: true, style: `margin-top: ${i ? 8 * k : 2 * k}px;` });
+            const line = new St.BoxLayout({ x_expand: true, style: `spacing: ${8 * k}px;` });
+            const icon = new St.Icon({ icon_name: r.icon, icon_size: Math.round(16 * k), y_align: Clutter.ActorAlign.CENTER, style: `color: ${r.color === 'dim' ? P.dim : P.text};` });
+            const name = label(r.name, 13, r.color === 'dim' ? P.dim : P.text, true);
+            name.y_align = Clutter.ActorAlign.CENTER;
+            const val = label(r.value, 13, r.color === 'dim' ? P.dim : c, true);
+            val.y_align = Clutter.ActorAlign.CENTER;
+            [icon, name, spacer(), val].forEach(x => line.add_child(x));
+            box.add_child(line);
+            const track = new St.Widget({ style: `background-color: ${P.barEmpty}; border-radius: ${2 * k}px; margin-top: ${4 * k}px;` });
+            track.set_size(barW, Math.max(2, Math.round(4 * k)));
+            const fill = new St.Widget({ style: `background-color: ${c}; border-radius: ${2 * k}px;` });
+            fill.set_size(Math.round(barW * Math.min(1, r.frac)), Math.max(2, Math.round(4 * k)));
+            track.add_child(fill);
+            box.add_child(track);
+            if (r.sub) box.add_child(label(r.sub, 9, P.dim));
+            this.list.add_child(box);
+        });
+    }
+}
+
 // ── «Термінал»: one click opens a new terminal window ──
 function launchTerminal() {
     const appSys = Shell.AppSystem.get_default();
@@ -786,7 +852,7 @@ class PowerIndicator extends PanelMenu.Button {
 });
 
 // ───────────────────────── top-bar: «Віджети» ─────────────────────────
-const WIDGET_TITLES = { power: 'Світло', clock: 'Годинник', calendar: 'Календар', firefox: 'Firefox', system: 'Система', terminal: 'Термінал' };
+const WIDGET_TITLES = { power: 'Світло', clock: 'Годинник', calendar: 'Календар', firefox: 'Firefox', system: 'Система', terminal: 'Термінал', devices: 'Пристрої' };
 
 const WidgetsIndicator = GObject.registerClass(
 class WidgetsIndicator extends PanelMenu.Button {
@@ -917,6 +983,7 @@ const KINDS = {
     firefox: { key: 'firefox', width: FF_WIDTH, corner: 'bl', make: () => new FirefoxWidget() },
     system: { key: 'system', width: SYS_WIDTH, corner: 'br', make: () => new SystemWidget() },
     terminal: { key: 'terminal', width: TERM_WIDTH, corner: 'bl', make: () => new TerminalWidget() },
+    devices: { key: 'devices', width: DEV_WIDTH, corner: 'br', make: () => new DevicesWidget() },
 };
 
 export default class DeskWidgetsExtension extends Extension {
@@ -924,6 +991,7 @@ export default class DeskWidgetsExtension extends Extension {
         this._state = parseState(readText(STATE_FILE) || '');
         this._readClockSettings();
         this._firefox = readFirefox();
+        this._devices = readDevices();
         this._sys = new SystemSampler();
         this._sys.sample(); // first CPU reading; the percentage needs a second one
         this._sysAt = Date.now();
@@ -941,7 +1009,7 @@ export default class DeskWidgetsExtension extends Extension {
         this._monitor = Gio.File.new_for_path(STATE_DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
         this._monitor.connect('changed', (_m, file, other) => {
             const names = [file && file.get_basename(), other && other.get_basename()];
-            if (names.includes('state.json') || names.includes('firefox.json')) this._reload();
+            if (names.includes('state.json') || names.includes('firefox.json') || names.includes('devices.json')) this._reload();
         });
         this._reloadAt = 0;
         this._tick();
@@ -1022,6 +1090,7 @@ export default class DeskWidgetsExtension extends Extension {
         else if (w.kind === 'firefox') w.update(this._theme, this._firefox);
         else if (w.kind === 'system') w.update(this._theme, this._sys.rings);
         else if (w.kind === 'terminal') w.update(this._theme);
+        else if (w.kind === 'devices') w.update(this._theme, this._devices, now);
         else w.update(v);
         w.fit();
     }
@@ -1147,6 +1216,7 @@ export default class DeskWidgetsExtension extends Extension {
     _reload() {
         this._readClockSettings();
         this._firefox = readFirefox();
+        this._devices = readDevices();
         const s = parseState(readText(STATE_FILE) || '');
         if (s) this._state = s; // keep last good state on a partial/bad read
     }

@@ -40,6 +40,13 @@ wall socket, so losing the charger means the power is out.
 - **Terminal** widget (120 × 120 square, `>_`): a click opens a new GNOME Terminal window
   (or another installed one: Ptyxis, Console, Ghostty, kitty, Alacritty, WezTerm, Tilix);
   also in **Widgets → Terminal → Open terminal**;
+- **Devices** widget: battery of wireless peripherals — keyboard, mouse, headset — with a bar
+  per device (amber ≤20 %, red ≤10 %, cyan while charging). A switched-off device stays greyed
+  out with its last level and when it was seen (forgotten after 30 days). Bluetooth devices come
+  from UPower (`upower -d`, every minute); devices behind a Logitech Unifying/Bolt receiver are
+  not exposed by the kernel, so they come from [Solaar](https://github.com/pwr-Solaar/Solaar)
+  (`solaar show`, every 5 min; `sudo apt install solaar`, then re-plug the receiver once so
+  its udev rule gives you access). The service writes `~/.local/state/desk-widgets/devices.json`;
 - GNOME notifications: 15 min before, outage start, power should be back (schedule) and
   "Power lost / Power is back" (fact).
 
@@ -91,7 +98,7 @@ such an outage is not logged and gives no "power is back" notification),
 
 **Widgets** (grid icon):
 
-- **Power / Clock / Calendar / Firefox / System / Terminal** — each has **Show**, a position
+- **Power / Clock / Calendar / Firefox / System / Terminal / Devices** — each has **Show**, a position
   in one of the four corners and **Size** 80–200 % (fonts and padding are re-laid out, text
   stays sharp; `settings.json` accepts any value 0.5–2, e.g. `"calendar": {"scale": 1.3}`);
   Firefox also lists profiles to open.
@@ -141,15 +148,16 @@ such an outage is not logged and gives no "power is back" notification),
 | cached LOE response | `~/.local/state/desk-widgets/cache.json` |
 | outage log (fact) | `~/.local/state/desk-widgets/outages.jsonl` |
 | Firefox profiles | `~/.local/state/desk-widgets/firefox.json` |
+| peripherals' battery | `~/.local/state/desk-widgets/devices.json` |
 | settings | `~/.config/desk-widgets/settings.json` |
 
 ## Development
 
 - `service/lib/schedule.js` — pure schedule logic, shared with the iPhone widget (keep in
   sync); `fact.js` — actual power; `state.js` — state for the widgets; `firefox.js` —
-  Firefox profiles; `desk-widgetsd.js` — the service.
+  Firefox profiles; `devices.js` — peripherals' battery (UPower, Solaar); `desk-widgetsd.js` — the service.
 - `extension/desk-widgets@ivan/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
-  `sysinfo.js`, `launcher.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
+  `sysinfo.js`, `launcher.js`, `peripherals.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
   `extension.js` — GNOME Shell.
 
 ```sh

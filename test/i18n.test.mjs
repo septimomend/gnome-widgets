@@ -34,6 +34,7 @@ test('widget phrases, longest match first, units and composites', () => {
   assert.equal(en('2:11 лиш.'), '2:11 left');
   assert.equal(en('4.6/31 ГБ'), '4.6/31 GB');
   assert.equal(en('+1 д'), '+1 d');
+  assert.equal(en('відключено · 3 год тому'), 'disconnected · 3 h ago');
   assert.equal(en('Монітор 2 (основний)'), 'Monitor 2 (primary)');
   assert.equal(en('Позиція: справа зверху'), 'Position: top right');
 });
@@ -66,6 +67,7 @@ test('every UI phrase the widgets and menus use has an English form', () => {
     'Це я відключив зарядку', 'Відкрити poweron.loe.lviv.ua ↗', 'Мова', 'Позиція: зліва знизу', 'Позиція: справа знизу', 'Позиція: зліва зверху',
     'Світло зникло', 'За графіком до 22:00.', 'За графіком.', 'Гр. 3.1 — відключення за графіком', 'Гр. 3.1 — світло має з’явитися',
     'За графіком. Наступних відключень у графіку немає.',
+    'ПРИСТРОЇ', 'Пристрої', 'пристроїв не знайдено', 'відключено · 5 хв тому', 'відключено · 3 год тому', 'відключено · 2 д тому',
   ];
   for (const s of all) assert.doesNotMatch(tr(s, 'en'), CYR, `untranslated: ${s} -> ${tr(s, 'en')}`);
 });

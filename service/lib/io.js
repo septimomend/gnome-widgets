@@ -15,6 +15,7 @@ function paths(env = process.env) {
     cache: path.join(stateDir, 'cache.json'),
     log: path.join(stateDir, 'outages.jsonl'),
     firefox: path.join(stateDir, 'firefox.json'),
+    devices: path.join(stateDir, 'devices.json'),
     settings: path.join(configDir, 'settings.json'),
   };
 }

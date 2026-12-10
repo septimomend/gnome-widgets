@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Desktop widgets — user service: LOE schedule + AC fact -> state.json, Firefox profiles -> firefox.json.
+// Desktop widgets — user service: LOE schedule + AC fact -> state.json, Firefox profiles -> firefox.json,
+// peripherals' battery -> devices.json.
 
 const fs = require('node:fs');
 const { execFile } = require('node:child_process');
@@ -11,6 +12,7 @@ const { buildState, timeline } = require('./lib/state.js');
 const { dueAlerts } = require('./lib/alerts.js');
 const { nextFetchDelay } = require('./lib/timing.js');
 const FF = require('./lib/firefox.js');
+const DEV = require('./lib/devices.js');
 
 const env = process.env;
 const P = io.paths(env);
@@ -20,6 +22,9 @@ const AC_MS = 2000;
 const HEARTBEAT_MS = 30000;
 const MAX_TIMERS = 48;
 const FIREFOX_MS = 3000;
+const UPOWER_MS = 60 * 1000;      // Bluetooth peripherals: cheap, UPower already has the value
+const SOLAAR_MS = 5 * 60 * 1000;  // Logitech receiver devices: solaar wakes them over HID++
+const DEVICES_HEARTBEAT_MS = 10 * 60 * 1000;
 
 let settings = io.loadSettings(P.settings);
 let data = io.readJSON(P.cache, null);
@@ -140,6 +145,26 @@ function writeFirefox() {
   io.writeAtomic(P.firefox, text);
 }
 
+// Wireless peripherals' battery -> devices.json (kept between runs so switched-off devices show
+// their last level). Failing tools (no solaar, no receiver access) just give no devices.
+const run = (cmd, args) => new Promise(res => execFile(cmd, args, { timeout: 30000 }, (e, out) => res(e && !out ? '' : String(out || ''))));
+let devices = [];
+let devicesText = '';
+let devicesAt = 0;
+let solaarAt = 0;
+async function pollDevices(force) {
+  const now = Date.now();
+  const upower = DEV.parseUpower(await run('upower', ['-d']));
+  let solaar = null;
+  if (force || now - solaarAt >= SOLAAR_MS) { solaarAt = now; solaar = DEV.parseSolaar(await run('solaar', ['show'])); }
+  devices = DEV.mergeDevices(devices, upower, solaar, now);
+  const text = JSON.stringify(devices.map(({ seenAt, ...d }) => (d.connected ? d : { ...d, seenAt })));
+  if (text === devicesText && now - devicesAt < DEVICES_HEARTBEAT_MS) return;
+  devicesText = text;
+  devicesAt = now;
+  io.writeAtomic(P.devices, JSON.stringify({ v: 1, devices }));
+}
+
 async function main() {
   ({ tr } = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'extension', 'desk-widgets@ivan', 'i18n.js')).href));
   fs.mkdirSync(P.stateDir, { recursive: true });
@@ -149,6 +174,7 @@ async function main() {
     await fetchData();
     writeState(new Date(), true);
     writeFirefox();
+    await pollDevices(true);
     return;
   }
   log('started; group', settings.group, 'ac', fact.online, 'since', fact.since);
@@ -158,6 +184,9 @@ async function main() {
   setInterval(() => { const now = new Date(); sampleAC(now, false); fireDue(now); writeState(now, false); }, AC_MS);
   writeFirefox();
   setInterval(writeFirefox, FIREFOX_MS);
+  try { const f = JSON.parse(fs.readFileSync(P.devices, 'utf8')); if (f && f.v === 1 && Array.isArray(f.devices)) devices = f.devices; } catch (e) { /* first run */ }
+  pollDevices(true);
+  setInterval(() => pollDevices(false), UPOWER_MS);
   fs.watchFile(P.settings, { interval: 2000 }, onSettings);
   const stop = () => { clearTimeout(fetchTimer); fs.unwatchFile(P.settings); process.exit(0); };
   process.on('SIGTERM', stop);
