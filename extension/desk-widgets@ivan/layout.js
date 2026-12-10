@@ -63,7 +63,7 @@ export function scaleOf(v) {
 
 // Top-bar style while a maximized window is under it: the user's (often transparent) background
 // is replaced with an opaque one; every other part of the panel's inline style is kept.
-export const PANEL_SOLID = '#000000';
+export const PANEL_SOLID = '#303030'; // dark grey, like a GNOME dark title bar
 export function panelStyle(base, solid) {
   if (!solid) return base;
   const rest = String(base || '').replace(/background-color\s*:[^;]*;?/g, '').trim();

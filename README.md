@@ -118,7 +118,7 @@ such an outage is not logged and gives no "power is back" notification),
   (the Power widget border appears only during an outage, coloured).
 - **Monitors**: primary, a specific one or **all** (a copy on each) — for all widgets.
 - **Opaque top bar over a maximized window** (on by default): the top bar keeps its own
-  background — e.g. transparent — over the wallpaper and turns black while a maximized (or
+  background — e.g. transparent — over the wallpaper and turns dark grey while a maximized (or
   vertically tiled) window is on that monitor. Also applies to the extra panels of the
   Multi Monitors Bar extension. Transparent bars themselves are set in Multi Monitors Bar
   (`panel-color` and `monitor-panel-layout` → `{"main": {"color": "rgba(0,0,0,0)"}}`).

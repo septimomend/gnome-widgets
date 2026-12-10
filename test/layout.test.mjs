@@ -71,8 +71,8 @@ import { panelStyle } from '../extension/desk-widgets@ivan/layout.js';
 test('panelStyle: opaque background over a maximized window, base style otherwise', () => {
   const base = ' background-color: rgba(0,0,0,0) !important;';
   assert.equal(panelStyle(base, false), base);
-  assert.equal(panelStyle(base, true), 'background-color: #000000 !important;');
-  assert.equal(panelStyle('color: red; background-color: blue;', true), 'color: red; background-color: #000000 !important;');
-  assert.equal(panelStyle(null, true), 'background-color: #000000 !important;');
+  assert.equal(panelStyle(base, true), 'background-color: #303030 !important;');
+  assert.equal(panelStyle('color: red; background-color: blue;', true), 'color: red; background-color: #303030 !important;');
+  assert.equal(panelStyle(null, true), 'background-color: #303030 !important;');
   assert.equal(panelStyle(null, false), null);
 });
