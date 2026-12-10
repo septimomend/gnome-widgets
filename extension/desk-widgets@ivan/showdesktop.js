@@ -17,7 +17,11 @@ const eligible = (w) => !w.skip_taskbar && [Meta.WindowType.NORMAL, Meta.WindowT
 export const ShowDesktopButton = GObject.registerClass(
 class ShowDesktopButton extends PanelMenu.Button {
     _init(title) {
-        super._init(0.0, title, true); // no menu: a plain click target
+        super._init(0.0, title, true);
+        // No menu at all (not even the dummy one): Multi Monitors Bar then forwards a click on its
+        // copy of this button to us; with a menu present its copy first "opens" that empty menu.
+        this.menu.destroy();
+        this.menu = null;
         this.add_child(new St.Icon({ icon_name: 'user-desktop-symbolic', style_class: 'system-status-icon' }));
         this._hidden = []; // window ids we minimized last time
         // Act on press, like other panel buttons. Multi Monitors Bar forwards clicks on its copy of
