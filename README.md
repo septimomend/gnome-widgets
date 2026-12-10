@@ -32,7 +32,7 @@ wall socket, so losing the charger means the power is out.
   every 3 s into `~/.local/state/desk-widgets/firefox.json`. Clicks on widgets work only with
   the desktop icons layer disabled (`gnome-extensions disable ding@rastersoft.com`); the same
   list is in the **Widgets** → **Firefox** menu;
-- **System** widget (260 × 260 square, sits next to Firefox): four rings — **battery**
+- **System** widget (as wide as the clock): four rings — **battery**
   (`on AC` / `charging` / time left), **CPU** (load, temperature below), **RAM**, **disk**
   (root filesystem). Amber/red when something is near the limit (battery ≤40/20 %,
   CPU ≥75/90 % or ≥80/90 °C, RAM and disk ≥85/95 %). Reads `/proc` and `/sys` directly every

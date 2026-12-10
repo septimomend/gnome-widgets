@@ -27,7 +27,7 @@ const WIDTH = 380;
 const CLOCK_WIDTH = 380;
 const CAL_WIDTH = 300;
 const FF_WIDTH = 260;
-const SYS_WIDTH = 260; // square card, same width as Firefox so they sit side by side
+const SYS_WIDTH = CLOCK_WIDTH; // same width as the clock, so they line up in a column
 const RING = 94;
 const TERM_WIDTH = 120; // square launcher tile
 const CAL_WEEK_COL = 28;
@@ -100,10 +100,6 @@ class Movable {
         this.width = width;
         this.actor = new St.BoxLayout({ style_class: 'dw-widget', vertical: true, reactive: false });
         this.actor.set_width(width);
-        this.hint = label('ТЯГНІТЬ МИШЕЮ · ПОДВІЙНИЙ КЛІК — ГОТОВО', 11, '#7FD3FF', true);
-        this.hint.style += ' margin-bottom: 6px;';
-        this.hint.visible = false;
-        this.actor.add_child(this.hint);
         this.cardStyle = 'blueprint';
         this.k = 1;
     }
@@ -152,7 +148,6 @@ class Movable {
         a.get_parent()?.remove_child(a);
         parent.add_child(a);
         a.reactive = on;
-        this.hint.visible = on;
         a.opacity = on ? 235 : 255;
         if (on) {
             this._dragIds = [
@@ -553,7 +548,7 @@ class FirefoxWidget extends Movable {
     }
 }
 
-// ── «Система»: battery, CPU, RAM, disk as four rings in a square card ──
+// ── «Система»: battery, CPU, RAM, disk as four rings in a 2×2 grid ──
 // Read straight from /proc and /sys (tiny files) every 2 s; no service involved.
 function findBattery() {
     for (const n of ['BAT0', 'BAT1', 'BAT2', 'CMB0']) {
@@ -609,7 +604,6 @@ class SystemSampler {
 class SystemWidget extends Movable {
     constructor() {
         super(SYS_WIDTH);
-        this.square = true;
         const head = hbox();
         this.title = label('СИСТЕМА', 11, '#fff', true);
         this.sub = label(`${GLib.get_num_processors()} ПОТОКІВ`, 9, '#fff');
@@ -996,7 +990,6 @@ export default class DeskWidgetsExtension extends Extension {
             }
             list.forEach((w, i) => {
                 w.monIndex = targets[i];
-                // move mode first: its hint line changes the height that the clamp below uses
                 w.setMoving(this._moving, (wd, x, y) => this._onDrop(wd, x, y), () => this.setMoving(false));
                 w.setK(scaleOf(ws.scale));
                 this._paint(w, v, now);
@@ -1129,7 +1122,24 @@ export default class DeskWidgetsExtension extends Extension {
     movingNow() { return this._moving; }
     setMoving(on) {
         this._moving = on; // move mode shows hidden widgets too, so they can be placed
+        this._showMoveBanner(on);
         this._layoutWidgets();
+    }
+
+    // One hint per monitor, outside the cards: a hint inside a card made it taller while moving,
+    // and the card jumped when it shrank back after the move.
+    _showMoveBanner(on) {
+        (this._banners || []).forEach(b => b.destroy());
+        this._banners = [];
+        if (!on) return;
+        Main.layoutManager.monitors.forEach(m => {
+            const b = new St.Label({ text: tr('ТЯГНІТЬ МИШЕЮ · ПОДВІЙНИЙ КЛІК — ГОТОВО'), reactive: false,
+                style: 'font-family: "Ubuntu Mono", monospace; font-size: 13px; font-weight: bold; color: #7FD3FF; background-color: rgba(11,31,58,0.85); border: 1px solid #7FD3FF; border-radius: 8px; padding: 6px 14px;' });
+            Main.layoutManager.uiGroup.add_child(b);
+            const [, w] = b.get_preferred_width(-1);
+            b.set_position(Math.round(m.x + (m.width - w) / 2), m.y + Main.panel.height + 12);
+            this._banners.push(b);
+        });
     }
 
     firefoxProfiles() { return this._firefox; }
@@ -1161,6 +1171,7 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     disable() {
+        this._showMoveBanner(false);
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._shotId) { GLib.source_remove(this._shotId); this._shotId = 0; }
         if (this._monitor) { this._monitor.cancel(); this._monitor = null; }
