@@ -126,6 +126,8 @@ const EN = {
   'Усі': 'All',
   'усі': 'all',
   'Режим переміщення': 'Move mode',
+  'Кнопка «Згорнути всі вікна»': '«Show desktop» button',
+  'Згорнути всі вікна': 'Show desktop',
   'Непрозора панель над розгорнутим вікном': 'Opaque top bar over a maximized window',
   'Група:': 'Group:',
   'не обрано': 'not set',

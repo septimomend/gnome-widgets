@@ -20,6 +20,7 @@ import { monthGrid } from './calendar.js';
 import { pickTerminal } from './launcher.js';
 import { deviceRows } from './peripherals.js';
 import { PanelSync } from './panelsync.js';
+import { ShowDesktopButton } from './showdesktop.js';
 import { tr, setLang, getLang, LANGS } from './i18n.js';
 import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from './sysinfo.js';
 import { clockView, worldRows, ZONES, DEFAULT_ZONES } from './clock.js';
@@ -958,6 +959,10 @@ class WidgetsIndicator extends PanelMenu.Button {
         });
         menu.addMenuItem(mons);
 
+        const sd = new PopupMenu.PopupSwitchMenuItem('Кнопка «Згорнути всі вікна»', s.showDesktop !== false);
+        sd.connect('toggled', (_i, on) => ext.setShowDesktop(on));
+        menu.addMenuItem(sd);
+
         const solid = new PopupMenu.PopupSwitchMenuItem('Непрозора панель над розгорнутим вікном', s.panelSolid !== false);
         solid.connect('toggled', (_i, on) => ext.setPanelSolid(on));
         menu.addMenuItem(solid);
@@ -1009,6 +1014,7 @@ export default class DeskWidgetsExtension extends Extension {
         Main.panel.addToStatusArea(`${this.uuid}-widgets`, this._widgetsButton);
         this._indicator = new PowerIndicator(this);
         Main.panel.addToStatusArea(`${this.uuid}-power`, this._indicator);
+        this._syncShowDesktop();
 
         GLib.mkdir_with_parents(STATE_DIR, 0o755);
         this._monitor = Gio.File.new_for_path(STATE_DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
@@ -1163,6 +1169,23 @@ export default class DeskWidgetsExtension extends Extension {
         this._tick();
     }
 
+    // «Згорнути все» at the far right of the top bar (Multi Monitors Bar mirrors it to other panels).
+    _syncShowDesktop() {
+        const want = readSettings().showDesktop !== false;
+        if (want && !this._desktopButton) {
+            this._desktopButton = new ShowDesktopButton(tr('Згорнути всі вікна'));
+            Main.panel.addToStatusArea(`${this.uuid}-desktop`, this._desktopButton, -1, 'right');
+        } else if (!want && this._desktopButton) {
+            this._desktopButton.destroy();
+            this._desktopButton = null;
+        }
+    }
+
+    setShowDesktop(on) {
+        updateSettings(s => { s.showDesktop = on; });
+        this._syncShowDesktop();
+    }
+
     setPanelSolid(on) {
         updateSettings(s => { s.panelSolid = on; });
         this._readClockSettings();
@@ -1262,6 +1285,7 @@ export default class DeskWidgetsExtension extends Extension {
         if (this._monId) { Main.layoutManager.disconnect(this._monId); this._monId = 0; }
         if (this._indicator) { this._indicator.destroy(); this._indicator = null; }
         if (this._widgetsButton) { this._widgetsButton.destroy(); this._widgetsButton = null; }
+        if (this._desktopButton) { this._desktopButton.destroy(); this._desktopButton = null; }
         if (this._widgets) this._all().forEach(w => w.destroy());
         this._widgets = null;
         this._state = null;

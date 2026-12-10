@@ -82,3 +82,14 @@ test('panelStyle: opaque background over a maximized window, base style otherwis
   assert.equal(panelStyle('color: red; background-color: #000000 !important; background-color: rgba(0,0,0,0) !important;', false),
     'color: red; background-color: rgba(0,0,0,0) !important;');
 });
+
+import { showDesktopPlan } from '../extension/desk-widgets@ivan/layout.js';
+test('showDesktopPlan: minimize what is open, otherwise bring back what we minimized', () => {
+  const w = (id, minimized, eligible = true) => ({ id, minimized, eligible });
+  assert.deepEqual(showDesktopPlan([w(1, false), w(2, true), w(3, false, false)], []), { minimize: [1], restore: [] });
+  // nothing open: restore the ones we hid that still exist and are still minimized
+  assert.deepEqual(showDesktopPlan([w(1, true), w(2, true)], [1, 5]), { minimize: [], restore: [1] });
+  // user reopened one window meanwhile: next click hides it again instead of restoring
+  assert.deepEqual(showDesktopPlan([w(1, false), w(2, true)], [1, 2]), { minimize: [1], restore: [] });
+  assert.deepEqual(showDesktopPlan([], []), { minimize: [], restore: [] });
+});

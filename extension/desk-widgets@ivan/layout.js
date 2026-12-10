@@ -72,3 +72,12 @@ export function panelStyle(base, solid) {
   const bg = solid ? `background-color: ${PANEL_SOLID} !important;` : bgs[bgs.length - 1].trim();
   return `${rest ? rest + ' ' : ''}${bg}`;
 }
+
+// «Show desktop» button: one click minimizes every open window of the workspace, the next one
+// brings back exactly those (when nothing was reopened in between).
+export function showDesktopPlan(wins, remembered) {
+  const open = wins.filter(w => w.eligible && !w.minimized).map(w => w.id);
+  if (open.length) return { minimize: open, restore: [] };
+  const hidden = new Set(wins.filter(w => w.eligible && w.minimized).map(w => w.id));
+  return { minimize: [], restore: (remembered || []).filter(id => hidden.has(id)) };
+}
