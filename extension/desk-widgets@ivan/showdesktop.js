@@ -20,15 +20,25 @@ class ShowDesktopButton extends PanelMenu.Button {
         super._init(0.0, title, true); // no menu: a plain click target
         this.add_child(new St.Icon({ icon_name: 'user-desktop-symbolic', style_class: 'system-status-icon' }));
         this._hidden = []; // window ids we minimized last time
-        this.connect('button-release-event', (_a, ev) => {
-            if (ev.get_button() !== Clutter.BUTTON_PRIMARY) return Clutter.EVENT_PROPAGATE;
+        // Act on press, like other panel buttons. Multi Monitors Bar forwards clicks on its copy of
+        // this button by emitting synthetic press/release events at us; a stray one could arrive for
+        // a click somewhere else, so only clicks that land on this button or a copy of it count.
+        this.connect('button-press-event', (_a, ev) => {
+            if (ev.get_button() !== Clutter.BUTTON_PRIMARY || !this._isOnUs(ev)) return Clutter.EVENT_PROPAGATE;
             this.toggle();
             return Clutter.EVENT_STOP;
         });
         this.connect('touch-event', (_a, ev) => {
-            if (ev.type() === Clutter.EventType.TOUCH_END) this.toggle();
+            if (ev.type() === Clutter.EventType.TOUCH_BEGIN && this._isOnUs(ev)) this.toggle();
             return Clutter.EVENT_STOP;
         });
+    }
+
+    _isOnUs(ev) {
+        const [x, y] = ev.get_coords();
+        for (let a = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y); a; a = a.get_parent())
+            if (a === this || a._sourceIndicator === this) return true; // ours, or a Multi Monitors Bar copy
+        return false;
     }
 
     toggle() {
