@@ -7,10 +7,29 @@ const BOTTOM = 80; // room for the dock
 
 export const CORNERS = [['tr', 'Справа зверху'], ['tl', 'Зліва зверху'], ['br', 'Справа знизу'], ['bl', 'Зліва знизу']];
 
+// A monitor's stable identity from its EDID. Layout indices change when monitors are re-plugged
+// (e.g. a dock losing power), so settings are stored by this key instead of by index.
+export function monitorKey({ connector, vendor, product, serial }) {
+  const s = String(serial || '').trim();
+  const useless = !s || /^(0x)?0+$/i.test(s);
+  return `${vendor} ${product} ${useless ? '@' + connector : s}`;
+}
+
+// setting: 'all' | 'primary' | monitor key | index (settings written before monitor keys).
 export function targetMonitors(setting, monitors, primaryIndex) {
   if (setting === 'all') return monitors.map((_m, i) => i);
   if (Number.isInteger(setting) && setting >= 0 && setting < monitors.length) return [setting];
+  if (typeof setting === 'string' && setting !== 'primary') {
+    const i = monitors.findIndex(m => m.key === setting);
+    if (i >= 0) return [i];
+  }
   return [primaryIndex];
+}
+
+// Saved position on a monitor: by key, else the old index entry (kept until the widget is moved).
+export function posFor(pos, key, index) {
+  if (!pos) return undefined;
+  return (key && pos[key]) || pos[String(index)];
 }
 
 export function cornerPos(mon, w, h, corner) {

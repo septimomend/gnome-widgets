@@ -24,7 +24,7 @@ import { ShowDesktopButton } from './showdesktop.js';
 import { tr, setLang, getLang, LANGS } from './i18n.js';
 import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from './sysinfo.js';
 import { clockView, worldRows, ZONES, DEFAULT_ZONES } from './clock.js';
-import { SCALES, scaleOf, targetMonitors, cornerPos, resolvePos, monitorAt, toRel, CORNERS, isDoubleClick } from './layout.js';
+import { SCALES, scaleOf, targetMonitors, cornerPos, resolvePos, monitorAt, toRel, CORNERS, isDoubleClick, monitorKey, posFor } from './layout.js';
 
 const WIDTH = 380;
 const CLOCK_WIDTH = 380;
@@ -948,12 +948,17 @@ class WidgetsIndicator extends PanelMenu.Button {
 
         const ws = s.power || {};
         const nMon = Main.layoutManager.monitors.length;
-        const monLabel = ws.monitors === 'all' ? 'усі' : Number.isInteger(ws.monitors) ? `монітор ${ws.monitors + 1}` : 'основний';
+        const keys = ext.monitorKeys();
+        const names = ext.monitorNames();
+        const curMon = Number.isInteger(ws.monitors) ? keys[ws.monitors] ?? ws.monitors : ws.monitors ?? 'primary';
+        const monName = (i) => names[i] || `монітор ${i + 1}`;
+        const keyIdx = keys.indexOf(curMon);
+        const monLabel = curMon === 'all' ? 'усі' : curMon === 'primary' ? 'основний' : keyIdx >= 0 ? monName(keyIdx) : Number.isInteger(curMon) ? monName(curMon) : 'відключений монітор';
         const mons = new PopupMenu.PopupSubMenuMenuItem(`Монітори: ${monLabel}`);
-        const monOpts = [['primary', 'Основний'], ...Array.from({ length: nMon }, (_x, i) => [i, `Монітор ${i + 1}${i === Main.layoutManager.primaryIndex ? ' (основний)' : ''}`]), ['all', 'Усі']];
+        const monOpts = [['primary', 'Основний'], ...Array.from({ length: nMon }, (_x, i) => [keys[i] ?? i, `${names[i] || `Монітор ${i + 1}`}${i === Main.layoutManager.primaryIndex ? ' (основний)' : ''}`]), ['all', 'Усі']];
         monOpts.forEach(([val, t]) => {
             const it = new PopupMenu.PopupMenuItem(t);
-            it.setOrnament((ws.monitors ?? 'primary') === val ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
+            it.setOrnament(curMon === val ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
             it.connect('activate', () => ext.setMonitors(val));
             mons.menu.addMenuItem(it);
         });
@@ -1011,8 +1016,12 @@ export default class DeskWidgetsExtension extends Extension {
         this._sysAt = Date.now();
         this._widgets = Object.fromEntries(Object.keys(KINDS).map(k => [k, []]));
         this._moving = false;
+        this._monKeys = [];
+        this._monNames = [];
         this._layoutWidgets();
-        this._monId = Main.layoutManager.connect('monitors-changed', () => this._layoutWidgets());
+        this._refreshMonitorKeys();
+        // indices may now point at other monitors: re-identify them before laying out again
+        this._monId = Main.layoutManager.connect('monitors-changed', () => this._refreshMonitorKeys());
 
         this._widgetsButton = new WidgetsIndicator(this);
         Main.panel.addToStatusArea(`${this.uuid}-widgets`, this._widgetsButton);
@@ -1047,8 +1056,66 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     _monitors() {
-        return Main.layoutManager.monitors.map(m => ({ x: m.x, y: m.y, width: m.width, height: m.height }));
+        return Main.layoutManager.monitors.map((m, i) => ({ x: m.x, y: m.y, width: m.width, height: m.height, key: this._monKeys[i] }));
     }
+
+    // Map layout indices to EDID-based keys (vendor, model, serial) via Mutter's DisplayConfig, then
+    // lay out again. Settings are keyed by these so re-plugged monitors keep their widgets.
+    _refreshMonitorKeys() {
+        this._monCancel?.cancel();
+        const cancel = this._monCancel = new Gio.Cancellable();
+        Gio.DBus.session.call('org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig', 'org.gnome.Mutter.DisplayConfig',
+            'GetCurrentState', null, null, Gio.DBusCallFlags.NONE, -1, cancel, (conn, res) => {
+                if (this._monCancel === cancel) this._monCancel = null;
+                const keys = [], names = [];
+                try {
+                    const [, monitors] = conn.call_finish(res).deep_unpack();
+                    const mm = global.backend.get_monitor_manager();
+                    for (const [[connector, vendor, product, serial], , props] of monitors) {
+                        const i = mm.get_monitor_for_connector(connector);
+                        if (i < 0) continue;
+                        keys[i] = monitorKey({ connector, vendor, product, serial });
+                        const dn = props && props['display-name'];
+                        names[i] = dn ? dn.deep_unpack() : product;
+                    }
+                } catch (e) {
+                    if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+                    console.warn(`desk-widgets: monitor ids unavailable: ${e.message}`); // fall back to indices
+                }
+                this._monKeys = keys;
+                this._monNames = names;
+                this._migrateIndexKeys();
+                this._layoutWidgets();
+            });
+    }
+
+    // Settings written before monitor keys used indices: move them to the keys of the monitors
+    // that currently have those indices (once; a misplaced widget is then fixed by moving it).
+    _migrateIndexKeys() {
+        const keys = this._monKeys;
+        if (!keys.length) return;
+        const s = readSettings();
+        const needs = Object.values(KINDS).some(K => {
+            const ws = s[K.key] || {};
+            return Number.isInteger(ws.monitors) || Object.keys(ws.pos || {}).some(k => /^\d+$/.test(k));
+        });
+        if (!needs) return;
+        updateSettings(st => {
+            Object.values(KINDS).forEach(K => {
+                const ws = st[K.key];
+                if (!ws) return;
+                if (Number.isInteger(ws.monitors) && keys[ws.monitors]) ws.monitors = keys[ws.monitors];
+                for (const k of Object.keys(ws.pos || {})) {
+                    if (!/^\d+$/.test(k)) continue;
+                    const key = keys[Number(k)];
+                    if (key && !ws.pos[key]) ws.pos[key] = ws.pos[k];
+                    if (key) delete ws.pos[k];
+                }
+            });
+        });
+    }
+
+    _posKey(mons, idx) { return mons[idx].key || String(idx); }
 
     _all() { return Object.values(this._widgets).flat(); }
 
@@ -1078,7 +1145,7 @@ export default class DeskWidgetsExtension extends Extension {
                 this._paint(w, v, now);
                 const mon = mons[w.monIndex];
                 const [sw, sh] = this._onScreen(w);
-                const saved = (ws.pos || {})[String(w.monIndex)] || cornerPos(mon, sw, sh, K.corner);
+                const saved = posFor(ws.pos, mon.key, w.monIndex) || cornerPos(mon, sw, sh, K.corner);
                 const p = resolvePos(saved, mon, sw, sh);
                 w.moveTo(p.x, p.y);
             });
@@ -1126,10 +1193,10 @@ export default class DeskWidgetsExtension extends Extension {
                 idx = monitorAt(mons, cx, cy);
                 const onPrimary = idx === Main.layoutManager.primaryIndex;
                 // keep 'primary' (follows a changed primary monitor) when dropped back on it
-                if (!(onPrimary && cur === 'primary')) ws.monitors = idx;
+                if (!(onPrimary && cur === 'primary')) ws.monitors = mons[idx].key || idx;
             }
             const p = resolvePos(toRel(x, y, mons[idx]), mons[idx], sw, sh);
-            ws.pos[String(idx)] = toRel(p.x, p.y, mons[idx]);
+            ws.pos[this._posKey(mons, idx)] = toRel(p.x, p.y, mons[idx]);
         });
         this._layoutWidgets();
     }
@@ -1146,7 +1213,7 @@ export default class DeskWidgetsExtension extends Extension {
         updateSettings(s => {
             const ws = s[K.key] = s[K.key] || {};
             ws.pos = ws.pos || {};
-            this._widgets[kind].forEach(w => { const [sw, sh] = this._onScreen(w); ws.pos[String(w.monIndex)] = cornerPos(mons[w.monIndex], sw, sh, corner); });
+            this._widgets[kind].forEach(w => { const [sw, sh] = this._onScreen(w); ws.pos[this._posKey(mons, w.monIndex)] = cornerPos(mons[w.monIndex], sw, sh, corner); });
         });
         this._layoutWidgets();
     }
@@ -1259,6 +1326,8 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     firefoxProfiles() { return this._firefox; }
+    monitorKeys() { return this._monKeys || []; }
+    monitorNames() { return this._monNames || []; }
 
     _reload() {
         this._readClockSettings();
@@ -1294,6 +1363,8 @@ export default class DeskWidgetsExtension extends Extension {
         if (this._shotId) { GLib.source_remove(this._shotId); this._shotId = 0; }
         if (this._monitor) { this._monitor.cancel(); this._monitor = null; }
         if (this._monId) { Main.layoutManager.disconnect(this._monId); this._monId = 0; }
+        this._monCancel?.cancel();
+        this._monCancel = null;
         if (this._indicator) { this._indicator.destroy(); this._indicator = null; }
         if (this._widgetsButton) { this._widgetsButton.destroy(); this._widgetsButton = null; }
         if (this._desktopButton) { this._desktopButton.destroy(); this._desktopButton = null; }

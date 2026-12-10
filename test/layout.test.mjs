@@ -97,3 +97,20 @@ test('showDesktopPlan: minimize what is open, otherwise bring back what we minim
   assert.deepEqual(showDesktopPlan([w(1, false), w(2, true)], [1, 2]), { minimize: [1], restore: [] });
   assert.deepEqual(showDesktopPlan([], []), { minimize: [], restore: [] });
 });
+
+import { monitorKey, posFor } from '../extension/desk-widgets@septimomend/layout.js';
+test('monitors are told apart by EDID, not by their index', () => {
+  assert.equal(monitorKey({ connector: 'DP-6', vendor: 'DEL', product: 'DELL P2417H', serial: 'CW6Y769R1CPS' }), 'DEL DELL P2417H CW6Y769R1CPS');
+  // no usable serial: the connector keeps two identical panels apart
+  assert.equal(monitorKey({ connector: 'eDP-1', vendor: 'LGD', product: '0x0753', serial: '0x00000000' }), 'LGD 0x0753 @eDP-1');
+  assert.equal(monitorKey({ connector: 'HDMI-1', vendor: 'GSM', product: 'LG', serial: '' }), 'GSM LG @HDMI-1');
+  const MONS = [{ key: 'B' }, { key: 'A' }]; // after re-plugging, A is now index 1
+  assert.deepEqual(targetMonitors('A', MONS, 0), [1]);
+  assert.deepEqual(targetMonitors('Z', MONS, 0), [0]); // that monitor is not connected -> primary
+  assert.deepEqual(targetMonitors('all', MONS, 0), [0, 1]);
+  assert.deepEqual(targetMonitors(1, MONS, 0), [1]); // settings from before keys: index
+  assert.deepEqual(posFor({ A: { x: 1, y: 2 }, 0: { x: 9, y: 9 } }, 'A', 0), { x: 1, y: 2 });
+  assert.deepEqual(posFor({ 0: { x: 9, y: 9 } }, 'A', 0), { x: 9, y: 9 }); // old index entry until moved
+  assert.equal(posFor({ 0: { x: 9, y: 9 } }, 'A', 1), undefined);
+  assert.equal(posFor(undefined, 'A', 0), undefined);
+});

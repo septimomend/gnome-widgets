@@ -128,7 +128,8 @@ such an outage is not logged and gives no "power is back" notification),
   (or its own style) otherwise.
 - **Move mode**: all widgets (even hidden ones) are raised above windows — drag them anywhere,
   including to another monitor. **Double-click** a widget or flip the same switch to finish.
-  Positions are stored per monitor.
+  Positions are stored per monitor, by its identity (vendor, model and serial from EDID), not by its
+  number, so widgets stay put when monitors are re-plugged (e.g. after a dock loses power).
 
 ## How the fact is determined
 

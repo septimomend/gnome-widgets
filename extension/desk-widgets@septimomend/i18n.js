@@ -122,6 +122,7 @@ const EN = {
   'монітор': 'monitor',
   '(основний)': '(primary)',
   'Основний': 'Primary',
+  'відключений монітор': 'disconnected monitor',
   'основний': 'primary',
   'Усі': 'All',
   'усі': 'all',
