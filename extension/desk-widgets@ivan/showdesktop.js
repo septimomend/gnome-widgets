@@ -24,18 +24,22 @@ class ShowDesktopButton extends PanelMenu.Button {
         this.menu = null;
         this.add_child(new St.Icon({ icon_name: 'user-desktop-symbolic', style_class: 'system-status-icon' }));
         this._hidden = []; // window ids we minimized last time
-        // Act on press, like other panel buttons. Multi Monitors Bar forwards clicks on its copy of
-        // this button by emitting synthetic press/release events at us; a stray one could arrive for
-        // a click somewhere else, so only clicks that land on this button or a copy of it count.
-        this.connect('button-press-event', (_a, ev) => {
-            if (ev.get_button() !== Clutter.BUTTON_PRIMARY || !this._isOnUs(ev)) return Clutter.EVENT_PROPAGATE;
-            this.toggle();
-            return Clutter.EVENT_STOP;
-        });
-        this.connect('touch-event', (_a, ev) => {
-            if (ev.type() === Clutter.EventType.TOUCH_BEGIN && this._isOnUs(ev)) this.toggle();
-            return Clutter.EVENT_STOP;
-        });
+    }
+
+    // Act on press, like other panel buttons. These are vfuncs, not signal handlers, on purpose:
+    // Multi Monitors Bar looks up `vfunc_button_press_event` on the source of its copy of this
+    // button (a missing one throws) and then forwards the click by emitting the signal, which runs
+    // the vfunc. A forwarded event could stem from a click elsewhere, so only clicks that land on
+    // this button or a copy of it count.
+    vfunc_button_press_event(ev) {
+        if (ev.get_button() !== Clutter.BUTTON_PRIMARY || !this._isOnUs(ev)) return Clutter.EVENT_PROPAGATE;
+        this.toggle();
+        return Clutter.EVENT_STOP;
+    }
+
+    vfunc_touch_event(ev) {
+        if (ev.type() === Clutter.EventType.TOUCH_BEGIN && this._isOnUs(ev)) this.toggle();
+        return Clutter.EVENT_STOP;
     }
 
     _isOnUs(ev) {
