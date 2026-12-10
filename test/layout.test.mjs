@@ -75,4 +75,10 @@ test('panelStyle: opaque background over a maximized window, base style otherwis
   assert.equal(panelStyle('color: red; background-color: blue;', true), 'color: red; background-color: #303030 !important;');
   assert.equal(panelStyle(null, true), 'background-color: #303030 !important;');
   assert.equal(panelStyle(null, false), null);
+  // Multi Monitors Bar prepends whatever style it found (ours, if a window was maximized then):
+  // keep only the last background, as CSS would, so the stale one cannot win.
+  assert.equal(panelStyle('background-color: #000000 !important; background-color: rgba(0,0,0,0) !important;', false),
+    'background-color: rgba(0,0,0,0) !important;');
+  assert.equal(panelStyle('color: red; background-color: #000000 !important; background-color: rgba(0,0,0,0) !important;', false),
+    'color: red; background-color: rgba(0,0,0,0) !important;');
 });

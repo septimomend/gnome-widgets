@@ -65,7 +65,10 @@ export function scaleOf(v) {
 // is replaced with an opaque one; every other part of the panel's inline style is kept.
 export const PANEL_SOLID = '#303030'; // dark grey, like a GNOME dark title bar
 export function panelStyle(base, solid) {
-  if (!solid) return base;
-  const rest = String(base || '').replace(/background-color\s*:[^;]*;?/g, '').trim();
-  return `${rest ? rest + ' ' : ''}background-color: ${PANEL_SOLID} !important;`;
+  const BG = /background-color\s*:[^;]*;?/g;
+  const bgs = String(base || '').match(BG) || [];
+  if (!solid && bgs.length < 2) return base;
+  const rest = String(base || '').replace(BG, '').replace(/\s+/g, ' ').trim();
+  const bg = solid ? `background-color: ${PANEL_SOLID} !important;` : bgs[bgs.length - 1].trim();
+  return `${rest ? rest + ' ' : ''}${bg}`;
 }
