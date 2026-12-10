@@ -60,3 +60,12 @@ export const SCALES = [0.8, 1, 1.25, 1.5, 1.75, 2];
 export function scaleOf(v) {
   return Number.isFinite(v) ? Math.min(2, Math.max(0.5, v)) : 1;
 }
+
+// Top-bar style while a maximized window is under it: the user's (often transparent) background
+// is replaced with an opaque one; every other part of the panel's inline style is kept.
+export const PANEL_SOLID = '#000000';
+export function panelStyle(base, solid) {
+  if (!solid) return base;
+  const rest = String(base || '').replace(/background-color\s*:[^;]*;?/g, '').trim();
+  return `${rest ? rest + ' ' : ''}background-color: ${PANEL_SOLID} !important;`;
+}

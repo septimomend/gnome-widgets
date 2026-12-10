@@ -117,6 +117,11 @@ such an outage is not logged and gives no "power is back" notification),
   Or **Frameless** — no background, no border: text and rings sit right on the wallpaper
   (the Power widget border appears only during an outage, coloured).
 - **Monitors**: primary, a specific one or **all** (a copy on each) — for all widgets.
+- **Opaque top bar over a maximized window** (on by default): the top bar keeps its own
+  background — e.g. transparent — over the wallpaper and turns black while a maximized (or
+  vertically tiled) window is on that monitor. Also applies to the extra panels of the
+  Multi Monitors Bar extension. Transparent bars themselves are set in Multi Monitors Bar
+  (`panel-color` and `monitor-panel-layout` → `{"main": {"color": "rgba(0,0,0,0)"}}`).
 - **Move mode**: all widgets (even hidden ones) are raised above windows — drag them anywhere,
   including to another monitor. **Double-click** a widget or flip the same switch to finish.
   Positions are stored per monitor.
@@ -159,7 +164,7 @@ such an outage is not logged and gives no "power is back" notification),
   Firefox profiles; `devices.js` — peripherals' battery (UPower, Solaar); `desk-widgetsd.js` — the service.
 - `extension/desk-widgets@ivan/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
   `sysinfo.js`, `launcher.js`, `peripherals.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
-  `extension.js` — GNOME Shell.
+  `extension.js`, `panelsync.js` — GNOME Shell.
 
 ```sh
 TZ=Europe/Kyiv node --test test/*.test.js test/*.test.mjs

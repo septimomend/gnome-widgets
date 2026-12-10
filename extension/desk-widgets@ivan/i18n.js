@@ -126,6 +126,7 @@ const EN = {
   'Усі': 'All',
   'усі': 'all',
   'Режим переміщення': 'Move mode',
+  'Непрозора панель над розгорнутим вікном': 'Opaque top bar over a maximized window',
   'Група:': 'Group:',
   'не обрано': 'not set',
   'Сповіщення': 'Notifications',

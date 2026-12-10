@@ -19,6 +19,7 @@ import { view, parseState, palette, cardCss, THEMES, STYLES, GROUPS, SITE_URL } 
 import { monthGrid } from './calendar.js';
 import { pickTerminal } from './launcher.js';
 import { deviceRows } from './peripherals.js';
+import { PanelSync } from './panelsync.js';
 import { tr, setLang, getLang, LANGS } from './i18n.js';
 import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from './sysinfo.js';
 import { clockView, worldRows, ZONES, DEFAULT_ZONES } from './clock.js';
@@ -957,6 +958,10 @@ class WidgetsIndicator extends PanelMenu.Button {
         });
         menu.addMenuItem(mons);
 
+        const solid = new PopupMenu.PopupSwitchMenuItem('Непрозора панель над розгорнутим вікном', s.panelSolid !== false);
+        solid.connect('toggled', (_i, on) => ext.setPanelSolid(on));
+        menu.addMenuItem(solid);
+
         const move = new PopupMenu.PopupSwitchMenuItem('Режим переміщення', ext.movingNow());
         move.connect('toggled', (_i, on) => ext.setMoving(on));
         menu.addMenuItem(move);
@@ -1137,6 +1142,9 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     _readClockSettings() {
+        const wantSolid = readSettings().panelSolid !== false;
+        if (wantSolid && !this._panelSync) this._panelSync = new PanelSync();
+        else if (!wantSolid && this._panelSync) { this._panelSync.destroy(); this._panelSync = null; }
         const s = readSettings();
         this._theme = s.theme || 'navy';
         this._style = Object.prototype.hasOwnProperty.call(STYLES, s.style) ? s.style : 'blueprint';
@@ -1153,6 +1161,11 @@ export default class DeskWidgetsExtension extends Extension {
         updateSettings(s => { s.theme = id; }); // the service picks it up for the power widget too
         this._readClockSettings();
         this._tick();
+    }
+
+    setPanelSolid(on) {
+        updateSettings(s => { s.panelSolid = on; });
+        this._readClockSettings();
     }
 
     setStyle(id) {
@@ -1241,6 +1254,7 @@ export default class DeskWidgetsExtension extends Extension {
     }
 
     disable() {
+        if (this._panelSync) { this._panelSync.destroy(); this._panelSync = null; }
         this._showMoveBanner(false);
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._shotId) { GLib.source_remove(this._shotId); this._shotId = 0; }
