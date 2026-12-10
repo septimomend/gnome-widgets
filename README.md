@@ -44,8 +44,9 @@ wall socket, so losing the charger means the power is out.
   per device (amber ≤20 %, red ≤10 %, cyan while charging). A switched-off device stays greyed
   out with its last level and when it was seen (forgotten after 30 days). Bluetooth devices come
   from UPower (`upower -d`, every minute); devices behind a Logitech Unifying/Bolt receiver are
-  not exposed by the kernel, so they come from [Solaar](https://github.com/pwr-Solaar/Solaar)
-  (`solaar show`, every 5 min; `sudo apt install solaar`, then re-plug the receiver once so
+  not exposed by the kernel, so they come from [Solaar](https://github.com/pwr-Solaar/Solaar)'s
+  library (`service/solaar-battery.py`, every 5 min — `solaar show` itself can crash on some
+  devices before printing the battery; `sudo apt install solaar`, then re-plug the receiver once so
   its udev rule gives you access). The service writes `~/.local/state/desk-widgets/devices.json`;
 - GNOME notifications: 15 min before, outage start, power should be back (schedule) and
   "Power lost / Power is back" (fact).

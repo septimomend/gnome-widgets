@@ -156,7 +156,7 @@ async function pollDevices(force) {
   const now = Date.now();
   const upower = DEV.parseUpower(await run('upower', ['-d']));
   let solaar = null;
-  if (force || now - solaarAt >= SOLAAR_MS) { solaarAt = now; solaar = DEV.parseSolaar(await run('solaar', ['show'])); }
+  if (force || now - solaarAt >= SOLAAR_MS) { solaarAt = now; solaar = DEV.parseSolaar(await run('python3', ['-I', require('node:path').join(__dirname, 'solaar-battery.py')])); }
   devices = DEV.mergeDevices(devices, upower, solaar, now);
   const text = JSON.stringify(devices.map(({ seenAt, ...d }) => (d.connected ? d : { ...d, seenAt })));
   if (text === devicesText && now - devicesAt < DEVICES_HEARTBEAT_MS) return;
