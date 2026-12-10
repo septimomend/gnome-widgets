@@ -81,7 +81,7 @@ Two parts:
    (`/sys/class/power_supply/AC/online`), keeps the outage log, sends notifications, reads
    Firefox profiles every 3 s — and writes the results as JSON files to
    `~/.local/state/desk-widgets/`.
-2. **GNOME Shell extension** `desk-widgets@ivan` — JavaScript running inside GNOME Shell
+2. **GNOME Shell extension** `desk-widgets@septimomend` — JavaScript running inside GNOME Shell
    itself. It never touches the network: it reads those JSON files (watching for changes) and
    draws the desktop widgets and the two top-bar buttons. Clock, calendar and system metrics
    are computed by the extension, without the service.
@@ -108,7 +108,7 @@ such an outage is not logged and gives no "power is back" notification),
   can be removed.
 - **Language**: Ukrainian or English — for all widgets, menus and notifications.
   Ukrainian is the source text; English comes from a phrase table in
-  `extension/desk-widgets@ivan/i18n.js` (shared by the extension and the service).
+  `extension/desk-widgets@septimomend/i18n.js` (shared by the extension and the service).
 - **Background colour** (Navy, Graphite, Deep teal, Charcoal, Ink; for all widgets).
 - **Style**: **Blueprint** (solid background with a grid), **Liquid glass** — iOS-like: the
   desktop is blurred under the card (`Shell.BlurEffect`), a translucent theme tint with a
@@ -165,7 +165,7 @@ such an outage is not logged and gives no "power is back" notification),
 - `service/lib/schedule.js` — pure schedule logic, shared with the iPhone widget (keep in
   sync); `fact.js` — actual power; `state.js` — state for the widgets; `firefox.js` —
   Firefox profiles; `devices.js` — peripherals' battery (UPower, Solaar); `desk-widgetsd.js` — the service.
-- `extension/desk-widgets@ivan/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
+- `extension/desk-widgets@septimomend/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
   `sysinfo.js`, `launcher.js`, `peripherals.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
   `extension.js`, `panelsync.js`, `showdesktop.js` — GNOME Shell.
 

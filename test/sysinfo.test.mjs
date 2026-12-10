@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from '../extension/desk-widgets@ivan/sysinfo.js';
+import { parseCpu, cpuPercent, parseMem, diskInfo, batteryInfo, pickTemp, sysRings, rgba01 } from '../extension/desk-widgets@septimomend/sysinfo.js';
 
 const STAT1 = 'cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 2 3 4 5 0 0 0 0 0\n';
 const STAT2 = 'cpu  130 0 70 930 70 0 0 0 0 0\ncpu0 1 2 3 4 5 0 0 0 0 0\n';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { monthGrid } from '../extension/desk-widgets@ivan/calendar.js';
+import { monthGrid } from '../extension/desk-widgets@septimomend/calendar.js';
 
 test('December 2026: Monday-first grid with ISO weeks, today and weekends', () => {
   const g = monthGrid(new Date(2026, 11, 9, 14, 0));

@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-UUID="desk-widgets@ivan"
+UUID="desk-widgets@septimomend"
 SERVICE="desk-widgets.service"
 EXT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 EXT_DST="$EXT_DIR/$UUID"
@@ -20,6 +20,8 @@ OLD_UUID="svitlo-loe@ivan"
 OLD_SERVICE="svitlo-loe.service"
 OLD_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/svitlo-loe"
 OLD_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/svitlo-loe"
+# Until 2026-12-10 the extension UUID was desk-widgets@ivan.
+PREV_UUID="desk-widgets@ivan"
 
 enable_ext() {
   # A new extension is unknown to the running Wayland shell, so gnome-extensions enable
@@ -51,6 +53,11 @@ remove_install() { # <uuid> <service>
 # One-time move from svitlo-loe: copy settings (key "widget" -> "power") and state; the old
 # folders are left in place as a backup.
 migrate_old() {
+  if [[ -e "$EXT_DIR/$PREV_UUID" || -L "$EXT_DIR/$PREV_UUID" ]]; then
+    echo "Прибираю розширення зі старою назвою ($PREV_UUID)…"
+    disable_ext "$PREV_UUID"
+    rm -rf "${EXT_DIR:?}/$PREV_UUID" # a symlink (--dev) is removed, not followed
+  fi
   if [[ -f "$UNIT_DIR/$OLD_SERVICE" || -e "$EXT_DIR/$OLD_UUID" ]]; then
     echo "Прибираю стару версію (svitlo-loe)…"
     remove_install "$OLD_UUID" "$OLD_SERVICE"

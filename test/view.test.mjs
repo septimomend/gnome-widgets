@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { view, parseState, palette } from '../extension/desk-widgets@ivan/view.js';
+import { view, parseState, palette } from '../extension/desk-widgets@septimomend/view.js';
 
 const require = createRequire(import.meta.url);
 const { buildState } = require('../service/lib/state.js');
@@ -110,7 +110,7 @@ test('indicator icon follows the AC fact first, then the schedule', () => {
   assert.deepEqual(view(ng, at('14:52:01')).indicator, { icon: 'unknown', color: 'cyan' });
 });
 
-import { cardCss, STYLES } from '../extension/desk-widgets@ivan/view.js';
+import { cardCss, STYLES } from '../extension/desk-widgets@septimomend/view.js';
 
 test('card style: blueprint keeps the solid theme background', () => {
   const P = palette('ink');

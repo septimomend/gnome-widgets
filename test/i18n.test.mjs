@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tr, setLang, getLang, LANGS } from '../extension/desk-widgets@ivan/i18n.js';
-import { clockView, worldRows, zoneName } from '../extension/desk-widgets@ivan/clock.js';
-import { monthGrid } from '../extension/desk-widgets@ivan/calendar.js';
+import { tr, setLang, getLang, LANGS } from '../extension/desk-widgets@septimomend/i18n.js';
+import { clockView, worldRows, zoneName } from '../extension/desk-widgets@septimomend/clock.js';
+import { monthGrid } from '../extension/desk-widgets@septimomend/calendar.js';
 
 const CYR = /[Ѐ-ӿ]/;
 

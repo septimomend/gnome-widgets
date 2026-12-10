@@ -166,7 +166,7 @@ async function pollDevices(force) {
 }
 
 async function main() {
-  ({ tr } = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'extension', 'desk-widgets@ivan', 'i18n.js')).href));
+  ({ tr } = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'extension', 'desk-widgets@septimomend', 'i18n.js')).href));
   fs.mkdirSync(P.stateDir, { recursive: true });
   fs.mkdirSync(P.configDir, { recursive: true });
   sampleAC(new Date(), true);

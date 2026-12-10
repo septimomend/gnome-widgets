@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceRows } from '../extension/desk-widgets@ivan/peripherals.js';
+import { deviceRows } from '../extension/desk-widgets@septimomend/peripherals.js';
 
 const now = Date.UTC(2026, 11, 10, 12, 0);
 test('deviceRows: colours, icons, disconnected and charging', () => {

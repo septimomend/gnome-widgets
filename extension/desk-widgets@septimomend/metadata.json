@@ -1,5 +1,5 @@
 {
-  "uuid": "desk-widgets@ivan",
+  "uuid": "desk-widgets@septimomend",
   "name": "Віджети робочого столу",
   "description": "Віджети на робочому столі: графік відключень Львівобленерго з фактом живлення, годинник зі світовим часом, календар, профілі Firefox. Дані дає сервіс desk-widgets.service.",
   "shell-version": ["46"],

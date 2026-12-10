@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clockView, isoWeek } from '../extension/desk-widgets@ivan/clock.js';
+import { clockView, isoWeek } from '../extension/desk-widgets@septimomend/clock.js';
 
 test('clock view: time, seconds, Ukrainian date, ISO week', () => {
   const v = clockView(new Date(2026, 11, 9, 14, 37, 5)); // Wed 9 Dec 2026
@@ -25,7 +25,7 @@ test('ISO week edges', () => {
   assert.equal(isoWeek(new Date(2026, 2, 29, 12)), 13); // DST Sunday
 });
 
-import { worldRows, zoneName, ZONES, DEFAULT_ZONES } from '../extension/desk-widgets@ivan/clock.js';
+import { worldRows, zoneName, ZONES, DEFAULT_ZONES } from '../extension/desk-widgets@septimomend/clock.js';
 
 // 14:37 in Kyiv (UTC+2 in December)
 const KYIV = new Date(Date.UTC(2026, 11, 9, 12, 37, 5));

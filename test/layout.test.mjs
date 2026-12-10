@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { targetMonitors, cornerPos, resolvePos, monitorAt, toRel, isDoubleClick } from '../extension/desk-widgets@ivan/layout.js';
+import { targetMonitors, cornerPos, resolvePos, monitorAt, toRel, isDoubleClick } from '../extension/desk-widgets@septimomend/layout.js';
 
 // two monitors side by side: 1920x1080 primary on the left, 2560x1440 on the right
 const MON = [{ x: 0, y: 0, width: 1920, height: 1080 }, { x: 1920, y: 0, width: 2560, height: 1440 }];
@@ -55,7 +55,7 @@ test('isDoubleClick: Clutter 14 has no click count, so compare two presses', () 
   assert.equal(isDoubleClick(a, { time: 1200, x: 140, y: 100 }), false); // moved: a drag, not a double click
 });
 
-import { SCALES, scaleOf } from '../extension/desk-widgets@ivan/layout.js';
+import { SCALES, scaleOf } from '../extension/desk-widgets@septimomend/layout.js';
 
 test('widget scale: menu steps and sanitising the saved value', () => {
   assert.deepEqual(SCALES, [0.8, 1, 1.25, 1.5, 1.75, 2]);
@@ -67,7 +67,7 @@ test('widget scale: menu steps and sanitising the saved value', () => {
   assert.equal(scaleOf('big'), 1);
 });
 
-import { panelStyle } from '../extension/desk-widgets@ivan/layout.js';
+import { panelStyle } from '../extension/desk-widgets@septimomend/layout.js';
 test('panelStyle: opaque background over a maximized window, base style otherwise', () => {
   const base = ' background-color: rgba(0,0,0,0) !important;';
   assert.equal(panelStyle(base, false), base);
@@ -83,7 +83,7 @@ test('panelStyle: opaque background over a maximized window, base style otherwis
     'color: red; background-color: rgba(0,0,0,0) !important;');
 });
 
-import { showDesktopPlan } from '../extension/desk-widgets@ivan/layout.js';
+import { showDesktopPlan } from '../extension/desk-widgets@septimomend/layout.js';
 test('showDesktopPlan: minimize what is open, otherwise bring back what we minimized', () => {
   const w = (id, minimized, eligible = true) => ({ id, minimized, eligible });
   assert.deepEqual(showDesktopPlan([w(1, false), w(2, true), w(3, false, false)], []), { minimize: [1], restore: [] });
