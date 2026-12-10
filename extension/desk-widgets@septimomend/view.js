@@ -30,9 +30,8 @@ const mixWhite = (hex, f) => hexRgb(hex).map(c => Math.round(c + (255 - c) * f))
 
 export function cardCss(P, style, borderHex) {
   if (style === 'bare') {
-    // no card at all; only a state colour (outage) keeps a thin frame so it is not missed
-    const frame = borderHex === P.border ? 'border-width: 0;' : `border-width: 1px; border-color: ${borderHex};`;
-    return `background-color: transparent; background-image: none; ${frame}`;
+    // no card at all, not even a state-coloured frame (the outage still shows in the text colours)
+    return 'background-color: transparent; background-image: none; border-width: 0;';
   }
   if (style !== 'glass') return `background-color: ${P.bg}; border-color: ${borderHex};`;
   const top = mixWhite(P.bg, 0.18).join(',');

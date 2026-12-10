@@ -115,7 +115,7 @@ such an outage is not logged and gives no "power is back" notification),
   lighter top, a white rim and a highlight along the top edge. On nearly plain wallpapers the
   blur is barely visible — the translucency and rim are.
   Or **Frameless** — no background, no border: text and rings sit right on the wallpaper
-  (the Power widget border appears only during an outage, coloured).
+  (an outage shows only in the text colours, no frame).
 - **Monitors**: primary, a specific one or **all** (a copy on each) — for all widgets.
 - **«Show desktop» button** (on by default): an icon at the far right of the top bar — one click
   minimizes every window of the current workspace, the next click brings the same windows back

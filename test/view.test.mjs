@@ -139,6 +139,6 @@ test('card style: bare has no background and no border — the card melts into t
   assert.match(css, /border-width: 0;/);
   assert.doesNotMatch(css, /box-shadow/);
   assert.equal(STYLES.bare, 'Без рамки');
-  // an outage still needs to be visible without a frame: keep a thin coloured border
-  assert.match(cardCss(P, 'bare', P.amber), /border-width: 1px; border-color: #FFB547;/);
+  // frameless means frameless: an outage shows only in the text colours
+  assert.match(cardCss(P, 'bare', P.amber), /border-width: 0;/); // no frame even during an outage
 });
