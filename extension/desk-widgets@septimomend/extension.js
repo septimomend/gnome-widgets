@@ -13,12 +13,15 @@ import Cairo from 'cairo';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { view, parseState, palette, cardCss, THEMES, STYLES, GROUPS, SITE_URL } from './view.js';
 import { monthGrid } from './calendar.js';
 import { pickTerminal } from './launcher.js';
 import { deviceRows } from './peripherals.js';
+import { stationView } from './station.js';
 import { PanelSync } from './panelsync.js';
 import { ShowDesktopButton } from './showdesktop.js';
 import { tr, setLang, getLang, LANGS } from './i18n.js';
@@ -34,6 +37,8 @@ const SYS_WIDTH = CLOCK_WIDTH; // same width as the clock, so they line up in a 
 const RING = 94;
 const TERM_WIDTH = 120; // square launcher tile
 const DEV_WIDTH = 260;
+const ST_WIDTH = 300;
+const ST_RING = 116;
 const CAL_WEEK_COL = 28;
 const CAL_CELL = Math.floor((CAL_WIDTH - 32 - CAL_WEEK_COL) / 7); // 32 = widget side padding
 const BAR_SEGS = 20;
@@ -43,6 +48,8 @@ const STATE_DIR = GLib.build_filenamev([GLib.get_user_state_dir(), 'desk-widgets
 const STATE_FILE = GLib.build_filenamev([STATE_DIR, 'state.json']);
 const FIREFOX_FILE = GLib.build_filenamev([STATE_DIR, 'firefox.json']); // written by the service
 const DEVICES_FILE = GLib.build_filenamev([STATE_DIR, 'devices.json']); // written by the service
+const STATION_FILE = GLib.build_filenamev([STATE_DIR, 'station.json']); // EcoFlow readings, written by the service
+const STATION_CMD_FILE = GLib.build_filenamev([STATE_DIR, 'station-cmd.json']); // our switch requests, run by the service
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'desk-widgets']);
 const SETTINGS_FILE = GLib.build_filenamev([CONFIG_DIR, 'settings.json']);
 
@@ -738,6 +745,171 @@ class DevicesWidget extends Movable {
     }
 }
 
+// ── «Станція»: EcoFlow power station — charge, in/out power, AC and 12 V outputs ──
+function readStation() {
+    try {
+        const f = JSON.parse(readText(STATION_FILE) || 'null');
+        return f && f.v === 1 ? f : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// The shell never talks to the network: hand the request to the service through a file.
+function requestStationOutput(what, on) {
+    const cmd = { id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, what, on };
+    GLib.file_set_contents(STATION_CMD_FILE, JSON.stringify(cmd));
+}
+
+// Switching AC off cuts the whole flat when the station powers it, router included — and then
+// the cloud cannot switch it back on. Always ask first.
+function confirmAcOff(onYes) {
+    const d = new ModalDialog.ModalDialog({ destroyOnClose: true });
+    d.contentLayout.add_child(new Dialog.MessageDialogContent({
+        title: tr('Вимкнути вихід AC станції?'),
+        description: tr('Усе, що живиться від станції, знеструмиться, разом із роутером. Без інтернету ввімкнути AC назад звідси не вийде — лише кнопкою на самій станції.'),
+    }));
+    d.setButtons([
+        { label: tr('Скасувати'), action: () => d.close(), key: Clutter.KEY_Escape, isDefault: true },
+        { label: tr('Вимкнути AC'), action: () => { d.close(); onYes(); }, destructive_action: true },
+    ]);
+    d.open();
+}
+
+class StationWidget extends Movable {
+    constructor() {
+        super(ST_WIDTH);
+        const head = hbox();
+        this.title = label('', 11, '#fff', true);
+        this.status = label('', 9, '#fff', true);
+        this.status.y_align = Clutter.ActorAlign.CENTER;
+        head.add_child(this.title); head.add_child(spacer()); head.add_child(this.status);
+        this.actor.add_child(head);
+        this.hair = new St.Widget({ style_class: 'dw-hair', x_expand: true });
+        this.actor.add_child(this.hair);
+
+        // in | ring with charge and time | out
+        const mid = hbox();
+        const side = (t) => {
+            const b = new St.BoxLayout({ vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true });
+            const a = label(t, 9, '#fff', true), w = label('', 15, '#fff', true);
+            b.add_child(a); b.add_child(w);
+            return { b, a, w };
+        };
+        this.inS = side('ВХІД');
+        this.outS = side('ВИХІД');
+        [this.outS.a, this.outS.w].forEach(l => { l.x_align = Clutter.ActorAlign.END; });
+        this.ringBox = new St.Widget({ layout_manager: new Clutter.BinLayout() });
+        this.area = new St.DrawingArea();
+        this.area.connect('repaint', a => this._drawRing(a));
+        const cb = new St.BoxLayout({ vertical: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER });
+        this.socL = label('', 24, '#fff', true);
+        this.remLabel = label('', 8, '#fff');
+        this.remL = label('', 9, '#fff', true);
+        [this.socL, this.remLabel, this.remL].forEach(l => { l.x_align = Clutter.ActorAlign.CENTER; cb.add_child(l); });
+        this.ringBox.add_child(this.area); this.ringBox.add_child(cb);
+        mid.add_child(this.inS.b); mid.add_child(this.ringBox); mid.add_child(this.outS.b);
+        this.actor.add_child(mid);
+        this.src = label('', 9, '#fff');
+        this.src.x_align = Clutter.ActorAlign.CENTER;
+        this.actor.add_child(this.src);
+        this.hair2 = new St.Widget({ style_class: 'dw-hair', x_expand: true });
+        this.actor.add_child(this.hair2);
+
+        this.rows = ['ac', 'dc'].map(what => {
+            const row = hbox();
+            const name = label('', 13, '#fff', true), w = label('', 11, '#fff');
+            [name, w].forEach(l => { l.y_align = Clutter.ActorAlign.CENTER; });
+            const sw = new St.Button({ child: label('', 10, '#fff', true), can_focus: false, y_align: Clutter.ActorAlign.CENTER });
+            sw.connect('clicked', () => this._toggle(what));
+            row.add_child(name); row.add_child(w); row.add_child(spacer()); row.add_child(sw);
+            this.actor.add_child(row);
+            return { what, row, name, w, sw };
+        });
+        this.err = label('', 9, '#fff');
+        this.actor.add_child(this.err);
+    }
+
+    setMoving(on, onDrop, onDone) {
+        super.setMoving(on, onDrop, onDone);
+        this.rows.forEach(r => { r.sw.reactive = !on; }); // in move mode a press must start the drag
+    }
+
+    _toggle(what) {
+        const o = this._v && this._v.outputs.find(x => x.what === what);
+        if (!o || o.pending || this._v.stale) return;
+        const go = () => requestStationOutput(what, !o.on);
+        if (what === 'ac' && o.on) confirmAcOff(go);
+        else go();
+    }
+
+    update(theme, st, now) {
+        const v = stationView(st, now.getTime());
+        const key = JSON.stringify([theme, this.cardStyle, this.k, v]);
+        if (key === this._key) return;
+        this._key = key;
+        this._v = v;
+        const P = palette(theme);
+        this._P = P;
+        const k = this.k;
+        const col = (c) => P[c] || P.dim;
+        this.paintCard(P, P.border);
+        [this.hair, this.hair2].forEach(h => { h.style = `background-color: ${P.line}; margin: ${4 * k}px 0;`; });
+        setLabel(this.title, v.title, 11, P.cyan, true);
+        setLabel(this.status, v.status, 9, col(v.statusColor), true);
+        const has = !!v.outputs.length;
+        [this.ringBox, this.inS.b, this.outS.b, this.src, this.hair2].forEach(x => { x.visible = has; });
+        this.rows.forEach(r => { r.row.visible = has; });
+        if (!has) { this.err.visible = false; return; }
+        setLabel(this.inS.a, null, 9, P.green, true);
+        setLabel(this.inS.w, v.inW, 15, P.text, true);
+        setLabel(this.outS.a, null, 9, P.amber, true);
+        setLabel(this.outS.w, v.outW, 15, P.text, true);
+        const d = Math.round(ST_RING * k);
+        this.area.set_size(d, d);
+        this.ringBox.set_size(d, d);
+        setLabel(this.socL, v.soc, 24, v.stale ? P.dim : P.text, true);
+        setLabel(this.remLabel, v.remainLabel, 8, P.dim);
+        setLabel(this.remL, v.remain, 9, P.text, true);
+        setLabel(this.src, v.sources.map(s => `${s.name} ${s.w}`).join('   ·   '), 9, P.dim);
+        v.outputs.forEach((o, i) => {
+            const r = this.rows[i];
+            r.row.style = `margin-top: ${6 * k}px;`;
+            setLabel(r.name, o.name, 13, P.text, true);
+            setLabel(r.w, `  ${o.w}`, 11, P.dim);
+            const on = o.on;
+            const c = o.pending ? P.dim : on ? P.green : P.dim;
+            setLabel(r.sw.child, o.pending ? '…' : on ? 'УВІМК' : 'ВИМК', 10, on && !o.pending ? P.bg : c, true);
+            r.sw.style = `padding: ${3 * k}px ${10 * k}px; border-radius: ${10 * k}px; border: 1px solid ${c};`
+                + (on && !o.pending ? ` background-color: ${P.green};` : ' background-color: transparent;');
+            r.sw.reactive = !this._moving && !v.stale;
+        });
+        this.err.visible = !!v.error;
+        if (v.error) setLabel(this.err, v.error, 9, P.red);
+        this.area.queue_repaint();
+    }
+
+    _drawRing(area) {
+        const v = this._v, P = this._P;
+        if (!v || !P) return;
+        const cr = area.get_context();
+        const [w, h] = area.get_surface_size();
+        const lw = 9 * this.k;
+        const rad = Math.min(w, h) / 2 - lw / 2 - 1;
+        cr.setLineWidth(lw);
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        cr.setSourceRGBA(...rgba01(P.barEmpty));
+        cr.arc(w / 2, h / 2, rad, 0, 2 * Math.PI);
+        cr.stroke();
+        if (v.ringFrac > 0) {
+            cr.setSourceRGBA(...rgba01(v.stale ? P.dim : P[v.ringColor] || P.green));
+            cr.arc(w / 2, h / 2, rad, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(v.ringFrac, 0.9999));
+            cr.stroke();
+        }
+        cr.$dispose();
+    }
+}
+
 // ── «Термінал»: one click opens a new terminal window ──
 function launchTerminal() {
     const appSys = Shell.AppSystem.get_default();
@@ -854,7 +1026,7 @@ class PowerIndicator extends PanelMenu.Button {
 });
 
 // ───────────────────────── top-bar: «Віджети» ─────────────────────────
-const WIDGET_TITLES = { power: 'Світло', clock: 'Годинник', calendar: 'Календар', firefox: 'Firefox', system: 'Система', terminal: 'Термінал', devices: 'Пристрої' };
+const WIDGET_TITLES = { power: 'Світло', clock: 'Годинник', calendar: 'Календар', firefox: 'Firefox', system: 'Система', terminal: 'Термінал', devices: 'Пристрої', station: 'Станція' };
 
 const WidgetsIndicator = GObject.registerClass(
 class WidgetsIndicator extends PanelMenu.Button {
@@ -1003,6 +1175,7 @@ const KINDS = {
     system: { key: 'system', width: SYS_WIDTH, corner: 'br', make: () => new SystemWidget() },
     terminal: { key: 'terminal', width: TERM_WIDTH, corner: 'bl', make: () => new TerminalWidget() },
     devices: { key: 'devices', width: DEV_WIDTH, corner: 'br', make: () => new DevicesWidget() },
+    station: { key: 'station', width: ST_WIDTH, corner: 'tr', make: () => new StationWidget() },
 };
 
 export default class DeskWidgetsExtension extends Extension {
@@ -1011,6 +1184,7 @@ export default class DeskWidgetsExtension extends Extension {
         this._readClockSettings();
         this._firefox = readFirefox();
         this._devices = readDevices();
+        this._station = readStation();
         this._sys = new SystemSampler();
         this._sys.sample(); // first CPU reading; the percentage needs a second one
         this._sysAt = Date.now();
@@ -1033,7 +1207,7 @@ export default class DeskWidgetsExtension extends Extension {
         this._monitor = Gio.File.new_for_path(STATE_DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
         this._monitor.connect('changed', (_m, file, other) => {
             const names = [file && file.get_basename(), other && other.get_basename()];
-            if (names.includes('state.json') || names.includes('firefox.json') || names.includes('devices.json')) this._reload();
+            if (names.includes('state.json') || names.includes('firefox.json') || names.includes('devices.json') || names.includes('station.json')) this._reload();
         });
         this._reloadAt = 0;
         this._tick();
@@ -1130,7 +1304,9 @@ export default class DeskWidgetsExtension extends Extension {
             const ws = settings[K.key] || {};
             const list = this._widgets[kind];
             const monitors = ws.monitors ?? (settings.power || {}).monitors; // a new widget follows «Світло»
-            const targets = ws.visible === false && !this._moving ? [] : targetMonitors(monitors, mons, Main.layoutManager.primaryIndex);
+            // the station widget only appears once the service has station data (EcoFlow keys set up)
+            const hidden = ws.visible === false || (kind === 'station' && ws.visible !== true && !this._station);
+            const targets = hidden && !this._moving ? [] : targetMonitors(monitors, mons, Main.layoutManager.primaryIndex);
             while (list.length > targets.length) list.pop().destroy();
             while (list.length < targets.length) {
                 const w = K.make();
@@ -1173,6 +1349,7 @@ export default class DeskWidgetsExtension extends Extension {
         else if (w.kind === 'system') w.update(this._theme, this._sys.rings);
         else if (w.kind === 'terminal') w.update(this._theme);
         else if (w.kind === 'devices') w.update(this._theme, this._devices, now);
+        else if (w.kind === 'station') w.update(this._theme, this._station, now);
         else w.update(v);
         w.fit();
     }
@@ -1333,6 +1510,7 @@ export default class DeskWidgetsExtension extends Extension {
         this._readClockSettings();
         this._firefox = readFirefox();
         this._devices = readDevices();
+        this._station = readStation();
         const s = parseState(readText(STATE_FILE) || '');
         if (s) this._state = s; // keep last good state on a partial/bad read
     }

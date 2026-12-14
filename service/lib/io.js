@@ -17,6 +17,9 @@ function paths(env = process.env) {
     firefox: path.join(stateDir, 'firefox.json'),
     devices: path.join(stateDir, 'devices.json'),
     settings: path.join(configDir, 'settings.json'),
+    ecoflow: path.join(configDir, 'ecoflow.json'),        // API keys + station serial (user-created)
+    station: path.join(stateDir, 'station.json'),          // station readings for the widget
+    stationCmd: path.join(stateDir, 'station-cmd.json'),   // output switch requests from the widget
   };
 }
 

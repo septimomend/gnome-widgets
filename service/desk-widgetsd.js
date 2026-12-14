@@ -13,6 +13,7 @@ const { dueAlerts } = require('./lib/alerts.js');
 const { nextFetchDelay } = require('./lib/timing.js');
 const FF = require('./lib/firefox.js');
 const DEV = require('./lib/devices.js');
+const EF = require('./lib/ecoflow.js');
 
 const env = process.env;
 const P = io.paths(env);
@@ -25,6 +26,8 @@ const FIREFOX_MS = 3000;
 const UPOWER_MS = 60 * 1000;      // Bluetooth peripherals: cheap, UPower already has the value
 const SOLAAR_MS = 5 * 60 * 1000;  // Logitech receiver devices: solaar wakes them over HID++
 const DEVICES_HEARTBEAT_MS = 10 * 60 * 1000;
+const STATION_MS = 60 * 1000;            // EcoFlow cloud poll
+const STATION_FRESH_MS = 3 * 60 * 1000;  // older readings: fall back to the laptop charger
 
 let settings = io.loadSettings(P.settings);
 let data = io.readJSON(P.cache, null);
@@ -81,7 +84,7 @@ function fireDue(now) {
 }
 
 function writeState(now, force) {
-  const ac = { online: fact.online, percent: io.readBattery() };
+  const ac = { online: fact.online, percent: stationFresh(now) ? station.soc : io.readBattery() };
   const st = buildState({ now, data, settings, fact, ac, recentOutages: io.tailJSONL(P.log, 5) });
   const { generatedAt, ...rest } = st;
   const sig = JSON.stringify(rest);
@@ -91,8 +94,12 @@ function writeState(now, force) {
   lastWrite = now.getTime();
 }
 
+// Grid power: the EcoFlow station's AC input when it has been read recently (the laptop then
+// always has power from the station), otherwise the laptop's own charger.
+const stationFresh = (now) => station && station.grid != null && now - station.atMs < STATION_FRESH_MS;
+
 function sampleAC(now, first) {
-  const online = io.readAC(AC_PATH);
+  const online = stationFresh(now) ? station.grid : io.readAC(AC_PATH);
   if (online === null) return;
   const r = F.factStep(fact, online, now, intervals(now));
   fact = r.fact;
@@ -165,12 +172,70 @@ async function pollDevices(force) {
   io.writeAtomic(P.devices, JSON.stringify({ v: 1, devices }));
 }
 
+// ── EcoFlow station ──
+let station = null;   // last parsed reading + atMs
+let stationCfg = null;
+let stationName = null;
+let stationErr = '';
+let lastCmd = null;   // { id, what, on, status: 'pending'|'ok'|'error', error }
+let stationTimer = null;
+
+function writeStation() {
+  const out = { v: 1, name: stationName, at: station ? new Date(station.atMs).toISOString() : null, error: stationErr || null, cmd: lastCmd };
+  if (station) { const { atMs, ...rest } = station; Object.assign(out, rest); }
+  io.writeAtomic(P.station, JSON.stringify(out));
+}
+
+async function pollStation() {
+  clearTimeout(stationTimer);
+  try {
+    if (!stationName) {
+      const list = await EF.request(stationCfg, 'GET', '/iot-open/sign/device/list', {});
+      const d = (list || []).find(x => x.sn === stationCfg.sn);
+      stationName = d ? d.deviceName : 'EcoFlow';
+    }
+    station = { ...EF.parseQuota(await EF.getQuota(stationCfg)), atMs: Date.now() };
+    if (stationErr) log('ecoflow: ok again');
+    stationErr = '';
+  } catch (e) {
+    if (e.message !== stationErr) log('ecoflow:', e.message); // keep the last reading; it ages out
+    stationErr = e.message;
+  }
+  writeStation();
+  stationTimer = setTimeout(pollStation, STATION_MS);
+}
+
+// The widget writes {id, what: 'ac'|'dc', on} to station-cmd.json; run each id once.
+let doneCmdId = null;
+async function onStationCmd() {
+  const c = io.readJSON(P.stationCmd);
+  if (!c || !c.id || c.id === doneCmdId || !['ac', 'dc'].includes(c.what)) return;
+  doneCmdId = c.id;
+  lastCmd = { id: c.id, what: c.what, on: !!c.on, status: 'pending' };
+  writeStation();
+  try {
+    await EF.setOutput(stationCfg, c.what, !!c.on);
+    lastCmd.status = 'ok';
+    log('ecoflow:', c.what, c.on ? 'on' : 'off');
+  } catch (e) {
+    lastCmd.status = 'error';
+    lastCmd.error = e.message;
+    log('ecoflow command failed:', e.message);
+  }
+  writeStation();
+  setTimeout(pollStation, 3000); // show the new output state soon
+}
+
 async function main() {
   ({ tr } = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'extension', 'desk-widgets@septimomend', 'i18n.js')).href));
   fs.mkdirSync(P.stateDir, { recursive: true });
   fs.mkdirSync(P.configDir, { recursive: true });
+  stationCfg = io.readJSON(P.ecoflow);
+  if (!(stationCfg && stationCfg.accessKey && stationCfg.secretKey && stationCfg.sn)) stationCfg = null;
+  if (stationCfg) await pollStation();
   sampleAC(new Date(), true);
   if (ONCE) {
+    clearTimeout(stationTimer);
     await fetchData();
     writeState(new Date(), true);
     writeFirefox();
@@ -188,6 +253,10 @@ async function main() {
   pollDevices(true);
   setInterval(() => pollDevices(false), UPOWER_MS);
   fs.watchFile(P.settings, { interval: 2000 }, onSettings);
+  if (stationCfg) {
+    doneCmdId = (io.readJSON(P.stationCmd) || {}).id || null; // don't replay an old request
+    fs.watchFile(P.stationCmd, { interval: 1000 }, onStationCmd);
+  }
   const stop = () => { clearTimeout(fetchTimer); fs.unwatchFile(P.settings); process.exit(0); };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);

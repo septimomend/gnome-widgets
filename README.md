@@ -48,6 +48,15 @@ wall socket, so losing the charger means the power is out.
   library (`service/solaar-battery.py`, every 5 min — `solaar show` itself can crash on some
   devices before printing the battery; `sudo apt install solaar`, then re-plug the receiver once so
   its udev rule gives you access). The service writes `~/.local/state/desk-widgets/devices.json`;
+- **Station** widget (EcoFlow power station; tested with a DELTA Pro): charge ring with time left
+  (or time to full while charging), total in / out power, grid and solar input, the AC and 12 V
+  outputs with their power and an on/off switch each. Switching AC **off** always asks first: when
+  the station powers the whole flat, that cuts the router too, and the cloud cannot switch it back
+  on. Appears once the station is set up (below).
+- **Grid power from the station**: when the station is set up, the power fact comes from the
+  station's AC input (above 100 V = grid), not from the laptop charger — so it stays correct when
+  the laptop, or the whole flat, runs from the station. The percentage next to «POWER ON» is then
+  the station's charge. If the station has not been read for 3 min, the laptop charger is used.
 - GNOME notifications: 15 min before, outage start, power should be back (schedule) and
   "Power lost / Power is back" (fact).
 
@@ -151,6 +160,23 @@ such an outage is not logged and gives no "power is back" notification),
 - While the desktop icons layer (DING) is enabled, clicks on widgets do not work —
   everything is also available from the top-bar menus.
 
+## EcoFlow station setup
+
+Uses the official EcoFlow open API (cloud). Register at
+[developer-eu.ecoflow.com](https://developer-eu.ecoflow.com/) with the app account, wait for
+the developer access to be approved, create an access key, then store the keys and the station's
+serial number (EcoFlow app → device → info) in a file only you can read:
+
+```sh
+umask 077
+printf '{ "accessKey": "%s", "secretKey": "%s", "sn": "%s" }\n' 'ACCESS_KEY' 'SECRET_KEY' 'SERIAL' \
+  > ~/.config/desk-widgets/ecoflow.json
+systemctl --user restart desk-widgets
+```
+
+The service reads the station every minute (`~/.local/state/desk-widgets/station.json`). The
+extension never touches the network: a switch writes `station-cmd.json`, the service sends it.
+
 ## Files
 
 | What | Where |
@@ -166,9 +192,9 @@ such an outage is not logged and gives no "power is back" notification),
 
 - `service/lib/schedule.js` — pure schedule logic, shared with the iPhone widget (keep in
   sync); `fact.js` — actual power; `state.js` — state for the widgets; `firefox.js` —
-  Firefox profiles; `devices.js` — peripherals' battery (UPower, Solaar); `desk-widgetsd.js` — the service.
+  Firefox profiles; `ecoflow.js` — EcoFlow station (signed API, readings, output switches); `devices.js` — peripherals' battery (UPower, Solaar); `desk-widgetsd.js` — the service.
 - `extension/desk-widgets@septimomend/` — `view.js`, `clock.js`, `calendar.js`, `layout.js`,
-  `sysinfo.js`, `launcher.js`, `peripherals.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
+  `sysinfo.js`, `launcher.js`, `peripherals.js`, `station.js`, `i18n.js` — pure logic (no `gi://`, tested in Node);
   `extension.js`, `panelsync.js`, `showdesktop.js` — GNOME Shell.
 
 ```sh
