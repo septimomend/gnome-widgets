@@ -2,6 +2,7 @@
 // No gi:// imports, tested in Node.
 
 const STALE_MS = 3 * 60 * 1000;
+const CMD_LAG_MS = 40 * 1000;
 const pad2 = (n) => String(n).padStart(2, '0');
 const watts = (w) => `${Math.round(w || 0)} Вт`;
 
@@ -20,7 +21,10 @@ export function stationView(st, nowMs) {
   const at = new Date(atMs);
   const cmd = st.cmd || null;
   const out = (what, w, on) => {
-    const pending = !!cmd && cmd.what === what && cmd.status === 'pending';
+    const mine = !!cmd && cmd.what === what;
+    // sent, or accepted while the station still reports the old state (it lags ~5–20 s)
+    const lagging = mine && cmd.status === 'ok' && on !== cmd.on && cmd.at && nowMs - Date.parse(cmd.at) < CMD_LAG_MS;
+    const pending = mine && (cmd.status === 'pending' || lagging);
     return { what, name: NAMES[what], w: watts(w), on: pending ? cmd.on : on, pending };
   };
   let status, statusColor;

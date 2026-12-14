@@ -30,3 +30,13 @@ test('on grid and charging; low battery colours; pending and failed commands; st
   assert.deepEqual([s.stale, s.status, s.statusColor], [true, 'НЕМАЄ ЗВ’ЯЗКУ · ДАНІ ВІД 15:40', 'red']);
   assert.equal(stationView(null, now).status, 'НЕМАЄ ДАНИХ ВІД СЕРВІСУ');
 });
+
+test('an accepted command stays pending until the station reports it (cloud lag), at most 40 s', () => {
+  const at = new Date(now - 10000).toISOString();
+  const v = stationView({ ...base, dcOn: false, cmd: { id: 2, what: 'dc', on: true, status: 'ok', at } }, now);
+  assert.deepEqual([v.outputs[1].on, v.outputs[1].pending], [true, true]);
+  const done = stationView({ ...base, dcOn: true, cmd: { id: 2, what: 'dc', on: true, status: 'ok', at } }, now);
+  assert.deepEqual([done.outputs[1].on, done.outputs[1].pending], [true, false]);
+  const old = stationView({ ...base, dcOn: false, cmd: { id: 2, what: 'dc', on: true, status: 'ok', at: new Date(now - 60000).toISOString() } }, now);
+  assert.deepEqual([old.outputs[1].on, old.outputs[1].pending], [false, false]); // trust the station again
+});

@@ -211,7 +211,7 @@ async function onStationCmd() {
   const c = io.readJSON(P.stationCmd);
   if (!c || !c.id || c.id === doneCmdId || !['ac', 'dc'].includes(c.what)) return;
   doneCmdId = c.id;
-  lastCmd = { id: c.id, what: c.what, on: !!c.on, status: 'pending' };
+  lastCmd = { id: c.id, what: c.what, on: !!c.on, status: 'pending', at: new Date().toISOString() };
   writeStation();
   try {
     await EF.setOutput(stationCfg, c.what, !!c.on);
@@ -223,7 +223,8 @@ async function onStationCmd() {
     log('ecoflow command failed:', e.message);
   }
   writeStation();
-  setTimeout(pollStation, 3000); // show the new output state soon
+  // the cloud reports the new output state only after several seconds: read again a few times
+  [5000, 15000, 30000].forEach(ms => setTimeout(pollStation, ms));
 }
 
 async function main() {
