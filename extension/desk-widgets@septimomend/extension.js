@@ -272,9 +272,6 @@ class LoeWidget extends Movable {
         const cols = hbox('dw-cols');
         this.lists = [0, 1].map(() => { const c = vbox('dw-col'); cols.add_child(c); return c; });
         a.add_child(cols);
-        this.recent = vbox('dw-col');
-        this.recent.style = 'margin-top: 6px;';
-        a.add_child(this.recent);
 
         const foot = hbox();
         foot.style = 'margin-top: 8px;';
@@ -321,7 +318,7 @@ class LoeWidget extends Movable {
 
         // strips, lists: rebuild only when their content changes (each minute at most)
         const now = new Date();
-        const sig = JSON.stringify([v.theme, v.todayStrip, v.tomorrowStrip, v.today, v.tomorrow, v.recentOutages, Math.floor(v.nowFrac * CELLS), v.kind]);
+        const sig = JSON.stringify([v.theme, v.todayStrip, v.tomorrowStrip, v.today, v.tomorrow, Math.floor(v.nowFrac * CELLS), v.kind]);
         setLabel(this.footer, v.footer, 10, v.footer.startsWith('немає') ? P.red : P.dim);
         setLabel(this.site, null, 10, P.cyan);
         if (sig === this._sig) return;
@@ -357,17 +354,6 @@ class LoeWidget extends Movable {
         if (showDays) {
             fill(this.lists[0], 'СЬОГОДНІ', v.today, P.amber);
             fill(this.lists[1], 'ЗАВТРА', v.tomorrow, P.text);
-        }
-        this.recent.destroy_all_children();
-        const rec = (v.recentOutages || []).slice(-3).reverse();
-        this.recent.visible = rec.length > 0;
-        if (rec.length) {
-            this.recent.add_child(label('ОСТАННІ ВІДКЛЮЧЕННЯ (ФАКТ)', 10, P.dim));
-            rec.forEach(o => {
-                const s = new Date(o.start), e = new Date(o.end);
-                const t = `${ddmm(s)} ${pad2(s.getHours())}:${pad2(s.getMinutes())}–${pad2(e.getHours())}:${pad2(e.getMinutes())} · ${Math.floor(o.durMin / 60)} год ${o.durMin % 60} хв${o.inSchedule ? '' : ' · поза графіком'}`;
-                this.recent.add_child(label(t, 11, o.inSchedule ? P.text : P.red));
-            });
         }
     }
 
