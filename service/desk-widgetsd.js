@@ -84,7 +84,7 @@ function fireDue(now) {
 }
 
 function writeState(now, force) {
-  const ac = { online: fact.online, percent: stationFresh(now) ? station.soc : io.readBattery() };
+  const ac = { online: fact.online, percent: stationInChain(now) ? station.soc : io.readBattery() };
   const st = buildState({ now, data, settings, fact, ac, recentOutages: io.tailJSONL(P.log, 5) });
   const { generatedAt, ...rest } = st;
   const sig = JSON.stringify(rest);
@@ -94,12 +94,18 @@ function writeState(now, force) {
   lastWrite = now.getTime();
 }
 
-// Grid power: the EcoFlow station's AC input when it has been read recently (the laptop then
-// always has power from the station), otherwise the laptop's own charger.
+// Grid power: the EcoFlow station's AC input when it has been read recently and it is in the
+// chain, i.e. something actually draws from its AC output (the flat, laptop included, runs
+// through it, so the laptop always has power from the station). An AC output that is on but
+// feeds nothing, or is off, means the station is not wired to the flat and may not even be
+// plugged in (0 V input): the laptop's own charger tells the truth then. The router alone draws
+// several watts, so a station in the chain is never below the threshold.
+const STATION_LOAD_MIN_W = 5;
 const stationFresh = (now) => station && station.grid != null && now - station.atMs < STATION_FRESH_MS;
+const stationInChain = (now) => stationFresh(now) && station.acOn !== false && (station.acOutW ?? 0) >= STATION_LOAD_MIN_W;
 
 function sampleAC(now, first) {
-  const online = stationFresh(now) ? station.grid : io.readAC(AC_PATH);
+  const online = stationInChain(now) ? station.grid : io.readAC(AC_PATH);
   if (online === null) return;
   const r = F.factStep(fact, online, now, intervals(now));
   fact = r.fact;
